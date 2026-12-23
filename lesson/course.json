@@ -1,0 +1,17 @@
+{
+  "views": [
+    {
+      "key": "main",
+      "className": "rain w1",
+      "markup": "<div id=\"app\"></div><div role=\"status\" id=\"notice\" aria-live=\"polite\"></div><div id=\"paper\"></div>",
+      "entry": "week-one/entry.js",
+      "styles": [
+        "watershed/src/index.css",
+        "week-one/src/kit.css",
+        "week-one/src/board.css",
+        "week-one/src/rain.css"
+      ],
+      "constants": "main.json"
+    }
+  ]
+}

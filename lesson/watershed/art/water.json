@@ -1,0 +1,155 @@
+[
+  {
+    "code": "RV001",
+    "name": "薄扶林水塘",
+    "en": "POK FU LAM RESERVOIR",
+    "x": 832190,
+    "y": 814025,
+    "level": 167,
+    "cells": 166
+  },
+  {
+    "code": "RV002",
+    "name": "大潭上水塘",
+    "en": "TAI TAM UPPER RESERVOIR",
+    "x": 839660,
+    "y": 813440,
+    "level": 153,
+    "cells": 590
+  },
+  {
+    "code": "RV003",
+    "name": "大潭副水塘",
+    "en": "TAI TAM BYEWASH RESERVOIR",
+    "x": 839855,
+    "y": 813020,
+    "level": 152,
+    "cells": 105
+  },
+  {
+    "code": "RV004",
+    "name": "大潭中水塘",
+    "en": "TAI TAM INTERMEDIATE RESERVOIR",
+    "x": 839825,
+    "y": 812075,
+    "level": 58,
+    "cells": 396
+  },
+  {
+    "code": "RV005",
+    "name": "九龍水塘",
+    "en": "KOWLOON RESERVOIR",
+    "x": 834200,
+    "y": 823970,
+    "level": 135,
+    "cells": 726
+  },
+  {
+    "code": "RV006",
+    "name": "大潭篤水塘",
+    "en": "TAI TAM TUK RESERVOIR",
+    "x": 840725,
+    "y": 811625,
+    "level": 31,
+    "cells": 1645
+  },
+  {
+    "code": "RV007",
+    "name": "石梨貝水塘",
+    "en": "SHEK LEI PUI RESERVOIR",
+    "x": 833330,
+    "y": 824015,
+    "level": 194,
+    "cells": 279
+  },
+  {
+    "code": "RV008",
+    "name": "九龍接收水塘",
+    "en": "KOWLOON RECEPTION RESERVOIR",
+    "x": 833045,
+    "y": 823520,
+    "level": 145,
+    "cells": 193
+  },
+  {
+    "code": "RV009",
+    "name": "香港仔下水塘",
+    "en": "ABERDEEN LOWER RESERVOIR",
+    "x": 834740,
+    "y": 812720,
+    "level": 78,
+    "cells": 255
+  },
+  {
+    "code": "RV010",
+    "name": "香港仔上水塘",
+    "en": "ABERDEEN UPPER RESERVOIR",
+    "x": 834995,
+    "y": 813155,
+    "level": 108,
+    "cells": 375
+  },
+  {
+    "code": "RV011",
+    "name": "九龍副水塘",
+    "en": "KOWLOON BYEWASH RESERVOIR",
+    "x": 833690,
+    "y": 823550,
+    "level": 100,
+    "cells": 235
+  },
+  {
+    "code": "RV012",
+    "name": "城門水塘",
+    "en": "SHING MUN RESERVOIR",
+    "x": 833090,
+    "y": 827090,
+    "level": 181,
+    "cells": 3031
+  },
+  {
+    "code": "RV013",
+    "name": "大欖涌水塘",
+    "en": "TAI LAM CHUNG RESERVOIR",
+    "x": 820550,
+    "y": 826895,
+    "level": 56,
+    "cells": 9000
+  },
+  {
+    "code": "RV021",
+    "name": "石壁水塘",
+    "en": "SHEK PIK RESERVOIR",
+    "x": 807590,
+    "y": 810230,
+    "level": 47,
+    "cells": 4601
+  },
+  {
+    "code": "RV022",
+    "name": "下城門水塘",
+    "en": "LOWER SHING MUN RESERVOIR",
+    "x": 834470,
+    "y": 825995,
+    "level": 74,
+    "cells": 1067
+  },
+  {
+    "code": "RV025",
+    "name": "船灣淡水湖",
+    "en": "PLOVER COVE RESERVOIR",
+    "x": 843785,
+    "y": 836840,
+    "level": 0,
+    "cells": 53583
+  },
+  {
+    "code": "RV027",
+    "name": "萬宜水庫",
+    "en": "HIGH ISLAND RESERVOIR",
+    "x": 854240,
+    "y": 826340,
+    "level": 45,
+    "cells": 30923
+  }
+]

@@ -1,0 +1,546 @@
+.w1.rain .mast {
+  gap: 10px;
+}
+.w1.rain .mast .wstrip {
+  gap: 3px;
+}
+.w1.rain .mast .tools [data-act='help'] {
+  display: none;
+}
+.w1.rain .mast .brand {
+  white-space: nowrap;
+}
+.w1.rain .mast .wstrip button {
+  padding: 0;
+}
+.w1.rain .terrain.flyingRain > :is(.land, .lights, .front, #refocus, .zoom, #dock, .pencilCross) {
+  display: none !important;
+}
+.w1.rain .mapHead {
+  z-index: 4;
+}
+.w1.rain .mode .wbutton {
+  padding: 0 11px;
+  min-height: 35px;
+  min-width: 0;
+  font-size: 13px;
+  border-radius: 9px;
+  color: #223e49;
+  gap: 5px;
+}
+.w1.rain .mode .wbutton[aria-pressed='true'] {
+  background: #103941;
+  color: white;
+}
+.rainFrame,
+.rainFrame canvas,
+.rainTools {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.rainFrame {
+  background: radial-gradient(ellipse at 38% 55%, #294f5c, #123545 64%, #0c2735 95%);
+  overflow: hidden;
+}
+.rainFrame::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(#b8e6ff0c 1px, transparent 1px) center/37px 37px,
+    linear-gradient(90deg, #b8e6ff0c 1px, transparent 1px) center/37px 37px;
+  mask-image: linear-gradient(135deg, #000, transparent 50%, #000);
+}
+.dropField {
+  filter: drop-shadow(0 19px 12px #0014237d);
+  pointer-events: none;
+}
+.dropLabels {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.dropLabels:active {
+  cursor: grabbing;
+}
+.rainFrame canvas:focus-visible {
+  outline-offset: -4px;
+}
+.rainTools {
+  pointer-events: none;
+  color: #fff;
+  z-index: 3;
+}
+.rainTools :is(button, input) {
+  pointer-events: auto;
+}
+.floatRange {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  flex-direction: column;
+  padding: 2px;
+  border-radius: 15px;
+  background: #082539c4;
+  box-shadow: 0 8px 25px #08172840;
+  backdrop-filter: blur(14px);
+  border: 1px solid #c9dfe02a;
+}
+.w1.rain .floatRange .wbutton {
+  height: 41px;
+  width: 41px;
+  min-height: 41px;
+  min-width: 41px;
+  border: 0;
+  border-radius: 11px;
+}
+.w1.rain .floatRange button:hover {
+  background: #fff3;
+}
+.dropProgram {
+  position: absolute;
+  bottom: 19px;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 8px;
+}
+.startDrop,
+.stepPair,
+.runningDrop {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+}
+.w1.rain .dropProgram .wbutton.glass {
+  padding: 11px 16px;
+  color: #fbfefc;
+  background: #09283cc7;
+  box-shadow: 0 4px 12px #03111a24;
+  border-color: #edf7ff54;
+  font-size: 15px;
+  backdrop-filter: blur(11px);
+}
+.w1.rain .dropProgram .wbutton.glass.only {
+  width: 46px;
+  height: 46px;
+  padding: 0;
+}
+.w1.rain .dropProgram .dropPrimary {
+  background: #ecfff7;
+  height: 47px;
+  color: #103f47;
+  font-weight: 735;
+  border-color: transparent;
+  padding: 11px 19px;
+}
+.w1.rain .dropProgram .dropPrimary:hover {
+  background: #d6fff0;
+}
+.w1.rain .dropProgram .wbutton.glass:hover {
+  background: #265366;
+}
+.w1.rain .dropProgram .stepPair,
+.runningDrop {
+  background: #062036db;
+  border: 1px solid #b0d5d961;
+  backdrop-filter: blur(12px);
+  border-radius: 16px;
+  padding: 4px;
+  gap: 3px;
+}
+.w1.rain .dropProgram .stepPair .wbutton {
+  font-size: 14px;
+  min-height: 39px;
+}
+.w1.rain .dropProgram .stepPair .wbutton[aria-pressed='true'] {
+  background: #f1c073;
+  color: #102736;
+}
+.runningDrop {
+  pointer-events: auto;
+  width: min(88%, 586px);
+  gap: 15px;
+  padding: 8px 10px;
+  text-align: center;
+  box-shadow: 0 10px 16px #05141c38;
+}
+.runningDrop > div {
+  flex: 1;
+  min-width: 0;
+}
+.runningDrop .flightValue {
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 635;
+  margin: 2px 0;
+}
+.w1.rain .runningDrop input[type='range'] {
+  width: 100%;
+  height: 25px;
+  margin: 0;
+  cursor: ew-resize;
+  display: block;
+  accent-color: #ffc067;
+  padding: 0;
+}
+.w1.rain #rainFlatVote .wbutton {
+  font-size: 14px;
+  width: 100%;
+  padding: 8px;
+  margin-top: 3px;
+  min-height: 40px;
+}
+.w1.rain .result .direct {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.w1.rain .chooseDrain {
+  width: min(868px, calc(100vw - 35px));
+}
+.slopeQuestion b {
+  font-size: 20px;
+  line-height: 1.35;
+  color: #133342;
+}
+.slopeQuestion p,
+.slopeHow {
+  margin: 4px 0 0;
+  font-size: 15px;
+  color: #415d6c;
+  line-height: 1.55;
+}
+.slopePair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.slopePair article {
+  background: #eff5f0;
+  overflow: hidden;
+  border-radius: 17px;
+  padding: 14px;
+}
+.slopeHeading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 15px;
+  font-weight: 610;
+}
+.slopeHeading b {
+  border-radius: 8px;
+  background: #184354;
+  color: white;
+  font-size: 15px;
+  padding: 3px 9px;
+}
+.slopeHeading small {
+  margin-left: auto;
+  font-size: 17px;
+  color: #1b4952;
+  font-weight: 730;
+}
+.slopeFigure svg {
+  overflow: visible;
+  width: 100%;
+  height: auto;
+  display: block;
+  margin: auto;
+}
+.tileSlope g[role='button'] {
+  cursor: pointer;
+}
+.tileSlope g[role='button']:hover .tileTop,
+.tileSlope g[role='button']:focus .tileTop {
+  fill: #ffe5a2;
+  stroke: #c05614;
+  stroke-width: 3px;
+}
+.slopeResult {
+  border-radius: 11px;
+  background: white;
+  padding: 10px 13px;
+  display: flex;
+  flex-direction: column;
+  color: #344c59;
+  font-size: 15px;
+  line-height: 1.5;
+  gap: 4px;
+}
+.slopeResult strong {
+  font-size: 16px;
+  color: #006253;
+}
+.slopeResult small {
+  font-size: 14px;
+  color: #365461;
+}
+.slopeHow {
+  padding: 0 3px;
+}
+@media (max-width: 930px) {
+  .w1.rain .terrain.flyingRain {
+    height: clamp(380px, 54svh, 75vw);
+  }
+  .w1.rain .mapHead {
+    inset: 12px 13px auto;
+  }
+  .dropProgram {
+    bottom: 13px;
+  }
+}
+@media (max-width: 690px) {
+  .w1.rain .mast {
+    gap: 6px;
+  }
+  .w1.rain .mast .tools {
+    gap: 5px;
+  }
+  .w1.rain .mast .wbutton.only {
+    min-height: 38px;
+    height: 38px;
+    width: 34px;
+    min-width: 34px;
+  }
+  .w1.rain .mast .wstrip {
+    gap: 0;
+  }
+  .w1.rain .mast [data-act='outputs'] {
+    min-width: 39px;
+    min-height: 39px;
+    padding: 0;
+  }
+  .w1.rain .mast [data-act='outputs'] span {
+    display: none;
+  }
+  .w1.rain .mast [data-act='outputs'] .ic {
+    display: block;
+    width: 19px;
+    height: 19px;
+  }
+  .w1.rain .terrain.flyingRain {
+    height: clamp(346px, 48svh, 102vw);
+  }
+  .w1.rain .mapHead {
+    inset: 9px 9px auto;
+  }
+  .w1.rain .mapHead .mode button {
+    min-height: 34px;
+    min-width: 0;
+    padding: 0 8px;
+    font-size: 13px;
+    letter-spacing: 0;
+    border-radius: 8px;
+  }
+  .w1.rain .mapHead .mode button :is(.ic, .wicon) {
+    display: none;
+  }
+  .w1.rain .mapHead .location {
+    max-width: 45vw;
+  }
+  .floatRange {
+    right: 7px;
+    top: 44%;
+    padding: 1px;
+  }
+  .w1.rain .floatRange .wbutton {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+  .floatRange .wicon {
+    width: 17px;
+    height: 17px;
+  }
+  .dropProgram {
+    bottom: 8px;
+    gap: 5px;
+  }
+  .startDrop {
+    gap: 7px;
+  }
+  .w1.rain .dropProgram .wbutton.glass,
+  .w1.rain .dropProgram .dropPrimary {
+    height: 42px;
+    min-height: 42px;
+    padding: 9px 13px;
+    font-size: 14px;
+  }
+  .w1.rain .dropProgram .wbutton.glass.only {
+    height: 42px;
+    min-width: 40px;
+    width: 40px;
+  }
+  .w1.rain .dropProgram .stepPair .wbutton {
+    min-height: 33px;
+    height: 33px;
+    font-size: 13px;
+    padding: 6px 9px;
+  }
+  .runningDrop {
+    width: 95%;
+    gap: 3px;
+    padding: 4px;
+  }
+  .runningDrop .flightValue {
+    font-size: 12px;
+  }
+  .w1.rain .runningDrop .wbutton.only {
+    min-width: 37px;
+    width: 37px;
+  }
+  .w1.rain .chooseDrain {
+    width: 100%;
+  }
+  .w1.rain .chooseDrain .wbody {
+    padding: 12px 14px;
+  }
+  .w1.rain .slopePair {
+    grid-template-columns: 1fr;
+    gap: 9px;
+    margin: 10px 0;
+  }
+  .slopePair article {
+    padding: 9px 12px;
+  }
+  .slopeHeading {
+    font-size: 14px;
+  }
+  .slopeHeading small {
+    font-size: 15px;
+  }
+  .slopeHeading b {
+    padding: 3px 8px;
+    font-size: 13px;
+  }
+  .slopeQuestion b {
+    font-size: 17px;
+  }
+  .slopeQuestion p,
+  .slopeHow,
+  .slopeResult,
+  .slopeResult small {
+    font-size: 13px;
+  }
+  .slopeResult {
+    padding: 6px 10px;
+    gap: 2px;
+  }
+  .slopeResult strong {
+    font-size: 14px;
+  }
+  .slopeFigure svg {
+    max-width: 295px;
+  }
+}
+@media (max-width: 404px) {
+  .w1.rain .mast .brand h1 {
+    font-size: 16px;
+    line-height: 1.15;
+  }
+  .w1.rain .mast .brand h1 > span {
+    display: block;
+  }
+}
+@media (max-width: 365px) {
+  .w1.rain .mast {
+    padding-inline: 8px;
+    gap: 4px;
+  }
+  .w1.rain .mast .tools .teaching {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .w1.rain .mapHead .mode button {
+    font-size: 12px;
+    padding: 0 7px;
+  }
+  .w1.rain .mapHead .location {
+    max-width: 41vw;
+  }
+  .w1.rain .mast .tools {
+    gap: 2px;
+  }
+  .w1.rain .dropProgram .wbutton.glass,
+  .w1.rain .dropProgram .dropPrimary {
+    font-size: 13px;
+    padding: 8px 10px;
+  }
+}
+.rain .keyOther {
+  display: inline-block;
+  width: 31px;
+  border-bottom: 3px dashed #9450b3;
+  margin-inline: 2px 1px;
+}
+.w1.rain .terrain[data-follow='yes'] .rainFrame {
+  background: linear-gradient(#abd8ea 0%, #d5e8e7 14%, #d5e8e7);
+}
+.w1.rain .terrain[data-follow='yes'] .rainFrame::before {
+  display: none;
+}
+.w1.rain .terrain[data-follow='yes'] .dropField {
+  filter: none;
+}
+.w1.rain .terrain[data-follow='yes'] .dropLabels {
+  cursor: default;
+}
+
+.basinBar {
+  display: flex;
+  gap: 7px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.basinBar > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.reachKey {
+  background: #071e2cc9;
+  padding: 6px 13px;
+  border-radius: 20px;
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 650;
+  letter-spacing: 0.025em;
+  color: #fff;
+}
+.reachKey b {
+  color: #7cf7ee;
+}
+.reachKey strong {
+  color: #ffd078;
+}
+.reachKey span {
+  color: #bdced7;
+  font-size: 0.84em;
+}
+@media (max-width: 640px) {
+  .reachKey {
+    font-size: 14px;
+  }
+  .basinBar > div {
+    gap: 5px;
+  }
+}
+#flatJumpBar {
+  padding: 0 16px;
+}
+#flatJumpBar button {
+  width: 100%;
+}

@@ -40,21 +40,35 @@ const modes = {
   ridge: { title: '地形與視線', symbol: 'Mountain', css: [base, geography, kit, board, sight] },
   rain: { title: '雨水與集水區', symbol: 'Droplets', css: [hydro, kit, board, water] },
 }
-let active, sharedModel, pendingTransfer=false
-const model=()=>sharedModel??=loadWater(heights)
-const quest=challenges((code,i)=>{
- pendingTransfer=i===1||i===2
- switchTo(code==='R01'?'ridge':'rain',true,code)
- setAddress('Q0'+(i+1))
- window.scrollTo(0,0)
-},()=>{pendingTransfer=false;setAddress(active)})
-const tasks=studio({
- css:studioCSS,model,address:setAddress,back:()=>setAddress(quest.active?'Q0'+(quest.index+1):active),
- quests(){
-  if(quest.active){quest.menu();return}
-  if(!confirm('開始七站挑戰會換上指定地點。請先另存現有地圖練習。要開始嗎？'))return
-  quest.enter(0)
- }
+let active,
+  sharedModel,
+  pendingTransfer = false
+const model = () => (sharedModel ??= loadWater(heights))
+const quest = challenges(
+  (code, i) => {
+    pendingTransfer = i === 1 || i === 2
+    switchTo(code === 'R01' ? 'ridge' : 'rain', true, code)
+    setAddress('Q0' + (i + 1))
+    window.scrollTo(0, 0)
+  },
+  () => {
+    pendingTransfer = false
+    setAddress(active)
+  },
+)
+const tasks = studio({
+  css: studioCSS,
+  model,
+  address: setAddress,
+  back: () => setAddress(quest.active ? 'Q0' + (quest.index + 1) : active),
+  quests() {
+    if (quest.active) {
+      quest.menu()
+      return
+    }
+    if (!confirm('開始七站挑戰會換上指定地點。請先另存現有地圖練習。要開始嗎？')) return
+    quest.enter(0)
+  },
 })
 function points(mode) {
   if (mode === 'ridge') {
@@ -62,7 +76,7 @@ function points(mode) {
     return { title, a, b }
   }
   const { s } = rain.flightDeck()
-  const xy = i => [east(i), north(i)]
+  const xy = (i) => [east(i), north(i)]
   return { title: s.site.name, a: xy(s.p.a), b: xy(s.p.b) }
 }
 
@@ -73,8 +87,15 @@ function transfer({ title, a, b }) {
     const second = closestLand(m, b, 90, first)
     if (first < 0 || second < 0) return false
     openSite({
-      key: 'local', region: '剖面端點', name: title, a: first, b: second, axis: 'ew',
-      angle: 0, tilt: 44, lift: 1.55,
+      key: 'local',
+      region: '剖面端點',
+      name: title,
+      a: first,
+      b: second,
+      axis: 'ew',
+      angle: 0,
+      tilt: 44,
+      lift: 1.55,
       question: '從剖面兩端出發，兩滴雨會在哪裏相遇？',
       task: '沿等高線找出分水嶺，再移動雨滴，觀察水路的變化。',
     })
@@ -95,7 +116,7 @@ function transfer({ title, a, b }) {
 function create(mode) {
   const item = modes[mode]
   if (mode === 'ridge') ridge.start(heights)
-  else rain.main(heights,model())
+  else rain.main(heights, model())
   item.resume = mount(() => {
     item.extra = mode === 'ridge' ? sightlines(ridge) : waterways(rain)
     return item.extra
@@ -124,25 +145,30 @@ function create(mode) {
     if (transfer(points(mode === 'rain' ? 'ridge' : 'rain'))) setAddress(mode)
     else unavailable()
   }
-  const open=document.createElement('button')
-  open.type='button'
-  open.className='terrainActivities'
-  open.setAttribute('aria-haspopup','dialog')
-  open.innerHTML=icon('LayoutGrid',17)+'地形任務'
-  open.onclick=tasks.home
-  nav.append(open,copy)
+  const open = document.createElement('button')
+  open.type = 'button'
+  open.className = 'terrainActivities'
+  open.setAttribute('aria-haspopup', 'dialog')
+  open.innerHTML = icon('LayoutGrid', 17) + '地形任務'
+  open.onclick = tasks.home
+  nav.append(open, copy)
   $('.mast').after(nav)
 }
 
 function unavailable() {
-  tell(active === 'rain' ? '端點附近 90 米內沒有合適的陸地格，已保留目前水路。'
-    : '剖面須相距至少 75 米，沿途亦須有高程資料。已保留目前剖面。')
+  tell(
+    active === 'rain'
+      ? '端點附近 90 米內沒有合適的陸地格，已保留目前水路。'
+      : '剖面須相距至少 75 米，沿途亦須有高程資料。已保留目前剖面。',
+  )
 }
 function setAddress(key) {
   // Never put a pupil's custom coordinates or responses into the address on a tab change.
   try {
     history.replaceState(history.state, '', '#' + key)
-  } catch { /* Some file viewers disallow changing the address. */ }
+  } catch {
+    /* Some file viewers disallow changing the address. */
+  }
 }
 function switchTo(mode, linked = false, code = '') {
   const item = modes[mode]
@@ -161,7 +187,9 @@ function switchTo(mode, linked = false, code = '') {
     document.body.classList.add(mode)
     active = mode
     selectTerrainMode(mode)
-    styles.textContent = item.css.join('\n').replace(/(?<![\d.])100(d?vh)\b/g, 'calc(100$1 - var(--dd365-inset, 0px))')
+    styles.textContent = item.css
+      .join('\n')
+      .replace(/(?<![\d.])100(d?vh)\b/g, 'calc(100$1 - var(--dd365-inset, 0px))')
     if (fresh) create(mode)
     else {
       app.append(...item.nodes)
@@ -177,24 +205,29 @@ function switchTo(mode, linked = false, code = '') {
     else rain.flightDeck().launch(code)
   }
   if (!linked) {
-    if ((fresh || (pendingTransfer && mode==='ridge')) && !transfer(points(prior))) unavailable()
-    if(mode==='ridge')pendingTransfer=false
-    setAddress(quest.active?'Q0'+(quest.index+1):mode)
+    if ((fresh || (pendingTransfer && mode === 'ridge')) && !transfer(points(prior))) unavailable()
+    if (mode === 'ridge') pendingTransfer = false
+    setAddress(quest.active ? 'Q0' + (quest.index + 1) : mode)
     $('.terrainModes [aria-pressed=true]').focus({ preventScroll: true })
   }
 }
 function route() {
-  const key = location.hash.slice(1).toUpperCase() || (document.documentElement.hasAttribute('data-terrain-menu') ? 'TASKS' : '')
-  if(key==='TASKS'||/^T0[1-8]$/.test(key)){
-    if(!active)switchTo('ridge',true,'R01')
-    if(key==='TASKS')tasks.home()
-    else tasks.open(Number(key.slice(1))-1)
+  const key =
+    location.hash.slice(1).toUpperCase() ||
+    (document.documentElement.hasAttribute('data-terrain-menu') ? 'TASKS' : '')
+  if (key === 'TASKS' || /^T0[1-8]$/.test(key)) {
+    if (!active) switchTo('ridge', true, 'R01')
+    if (key === 'TASKS') tasks.home()
+    else tasks.open(Number(key.slice(1)) - 1)
     return
   }
   tasks.hide()
-  if(/^Q0[1-7]$/.test(key)){quest.enter(Number(key.slice(1))-1);return}
+  if (/^Q0[1-7]$/.test(key)) {
+    quest.enter(Number(key.slice(1)) - 1)
+    return
+  }
   quest.hide()
-  pendingTransfer=false
+  pendingTransfer = false
   const waterCode = questionHeader(key)
   const legacy = location.pathname.endsWith('/rain.html') || location.search === '?terrain=rain'
   const rainMode = waterCode || key === 'RAIN' || (!key && legacy)

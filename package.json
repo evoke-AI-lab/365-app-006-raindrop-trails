@@ -12,7 +12,9 @@
     "build": "node scripts/prepare.mjs && next build",
     "start": "node scripts/start.mjs",
     "test": "node scripts/prepare.mjs && vitest run",
-    "lesson": "node scripts/prepare.mjs"
+    "lesson": "node scripts/prepare.mjs",
+    "offline": "node scripts/offline.mjs",
+    "test:terrain": "node --test lesson/week-one/checks/terrain-engine.mjs"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

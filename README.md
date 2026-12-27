@@ -12,6 +12,10 @@ Use #R01 for sightlines, #rain for water flow or #M018 for the rain challenge. O
 
 Open #Q01 for the seven-stop challenge or #tasks for the [eight terrain investigations](notices/week-one/TERRAIN.md). The [former 002 repository](https://github.com/evoke-AI-lab/365-app-002-ridge-sightlines) preserves the history of the sightline activity.
 
+使用 `pnpm test:terrain` 核對資料及地形模型。執行 `pnpm offline` 便可製作由任務選單開始的單檔版 `dist/香港地形實驗室.html`。
+
+Run `pnpm test:terrain` to check the data and terrain models. Run `pnpm offline` to build the self-contained task menu at `dist/香港地形實驗室.html`.
+
 ## 使用方法
 
 使用 Node.js 24 及 pnpm 10.33.0。獨立模式毋須登入，課堂操作在瀏覽器內完成。離開前請另存所需作品。請先以合成資料試用。

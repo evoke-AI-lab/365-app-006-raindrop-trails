@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { readFileSync } from 'node:fs'
 import { dd365Lessons } from '@/lib/i18n'
 import product from '../365.json'
 import course from '../lesson/course.json'
@@ -39,5 +40,13 @@ describe('Hong Kong Terrain Lab', () => {
       expect(readCard(activity, file)).toEqual(answers)
       expect(() => readCard(activity === rain ? ridge : rain, file)).toThrow()
     }
+  })
+
+  it('provides the eight investigations and seven-stop challenge in the built lesson', () => {
+    const code = readFileSync('public/work/main.js', 'utf8')
+    for (const label of [
+      '地形任務', '登山路線設計師', '山影追蹤', '訊號塔選址', '暴雨模擬',
+      '海岸線變遷', '地形尋寶', '穿山隧道工程師', '山峰偵探', '七站挑戰', '水塘調度員',
+    ]) expect(code).toContain(label)
   })
 })

@@ -1,3 +1,4 @@
+import { inlineMaps } from './harbour.mjs'
 // Copied into the editable project's scripts folder by terrain-edition.mjs.
 // Assemble a standalone, menu-first file from the same app-local lesson as Next.
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs'
@@ -14,12 +15,12 @@ const text = (path) => readFileSync(path, 'utf8')
 const {
   views: [main],
 } = JSON.parse(text('lesson/course.json'))
-const { id } = JSON.parse(text('.dd365-origin.json'))
+const { day: id } = JSON.parse(text('lesson/release.json'))
 assert(/^\d{3}$/.test(id))
 const mark = readFileSync('public/work/mark.svg').toString('base64')
 const appIcon = readFileSync('lesson/resources/app-icon.svg').toString('base64')
 const style = text('app/globals.css') + '\n' + text('public/work/main.css')
-const js = text('public/work/main.js').replaceAll(
+const js = inlineMaps(text('public/work/main.js')).replaceAll(
   '/work/resources/app-icon.svg',
   'data:image/svg+xml;base64,' + appIcon,
 )
@@ -55,5 +56,12 @@ ${notes}
 -->
 <script>${js}</script></body></html>`
 mkdirSync('dist', { recursive: true })
+// Keep locally generated classroom files out of version control. Preserve a
+// school's existing dist rules and the shared template's root .gitignore.
+try {
+  writeFileSync('dist/.gitignore', '*\n', {flag:'wx'})
+} catch (error) {
+  if (error.code !== 'EEXIST') throw error
+}
 writeFileSync('dist/香港地形實驗室.html', html)
 console.log('dist/香港地形實驗室.html', Buffer.byteLength(html), 'bytes')

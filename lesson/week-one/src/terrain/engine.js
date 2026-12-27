@@ -1,8 +1,11 @@
 // HK1980, metres. Scenarios are authored tasks. Summits are nearby high DTM samples.
-import { dist, between } from '../../../first-five/src/elevation.js'
+import { dist, between, WEST, SOUTH, STEP } from '../../../first-five/src/elevation.js'
 import { id, xy, delta, cellArea, lengths } from '../../../watershed/src/grid.js'
 import { dry } from '../../../watershed/src/water.js'
 import { calendar, solar } from '../../../week-two/src/engines/solar.js'
+import { CLEAR, traceCell, visibilityEpsilon } from '../viewshed.js'
+import { breaks, extrema, plotDistances } from './sections.js'
+export { bore, routeStats } from './sections.js'
 export { calendar, solar, dist, between, xy }
 export const D = Math.PI / 180,
   clamp = (v, a, b) => Math.max(a, Math.min(v, b))
@@ -29,52 +32,6 @@ export function field({ x, y, span }) {
     at: (u, v) => [x + (u - 0.5) * w, y + (0.5 - v) * h],
     uv: ([a, b]) => [0.5 + (a - x) / w, 0.5 - (b - y) / h],
   }
-}
-export function routeStats(m, points) {
-  let run = 0,
-    rise = 0,
-    drop = 0,
-    steep = 0,
-    worst = 0,
-    land = true
-  const rows = [],
-    legs = []
-  for (let i = 1; i < points.length; i++) {
-    const a = points[i - 1],
-      b = points[i],
-      d = dist(a, b)
-    if (d < 0.01) continue
-    const n = Math.ceil(d / 12)
-    for (let j = rows.length ? 1 : 0; j <= n; j++) {
-      const p = between(a, b, j / n),
-        z = m.at(...p)
-      if (!dryAt(m, p)) land = false
-      const dz = rows.length ? z - rows.at(-1).z : 0
-      rise += Math.max(0, dz)
-      drop += Math.max(0, -dz)
-      rows.push({ p, z, d: run + (d * j) / n })
-    }
-    legs.push({ a, b, run, d })
-    run += d
-  }
-  // Compare like lengths even on routes with many vertices. Include the final 60 m interval.
-  if (rows.length) {
-    let l = 0
-    for (let r = 1; r < rows.length; r++) {
-      const end = rows[r]
-      if (end.d < 60) continue
-      while (l + 1 < r && rows[l + 1].d <= end.d - 60) l++
-      const first = rows[l],
-        next = rows[l + 1]
-      const z = first.z + ((next.z - first.z) * (end.d - 60 - first.d)) / (next.d - first.d)
-      const grade = (Math.abs(end.z - z) / 60) * 100
-      if (grade > steep) {
-        steep = grade
-        worst = r
-      }
-    }
-  }
-  return { rows, legs, run, rise, drop, steep, worst, land }
 }
 // Least-cost path over a local 60 m eight-neighbour graph. It is a suggestion,
 // not a claim to be the global minimax solution or an actual public path.
@@ -142,45 +99,6 @@ export function suggestRoute(m, site, effort = 3) {
     .filter((v, i, t) => !i || i === t.length - 1 || 2 * v !== t[i - 1] + t[i + 1])
     .map((i) => points[i])
 }
-export function bore(m, a, b, depth = 6, radius = 3) {
-  const run = dist(a, b),
-    z0 = m.at(...a) - depth,
-    z1 = m.at(...b) - depth
-  const grade = (100 * (z1 - z0)) / run,
-    length = Math.hypot(run, z1 - z0)
-  let low = Infinity,
-    core = Infinity,
-    high = -Infinity,
-    valid = true
-  const rows = [],
-    n = Math.ceil(run / 7.5)
-  for (let j = 0; j <= n; j++) {
-    const f = j / n,
-      p = between(a, b, f),
-      z = m.at(...p),
-      line = z0 + (z1 - z0) * f,
-      cover = z - line - radius
-    if (!dryAt(m, p)) valid = false
-    if (f >= 0.15 && f <= 0.85) core = Math.min(cover, core)
-    low = Math.min(cover, low)
-    high = Math.max(cover, high)
-    rows.push({ p, z, line, cover, d: run * f })
-  }
-  return {
-    a,
-    b,
-    run,
-    grade,
-    length,
-    low,
-    core,
-    high,
-    valid,
-    rows,
-    volume: Math.PI * radius ** 2 * length,
-    ok: valid && low >= 0 && core >= 8 && Math.abs(grade) <= 4,
-  }
-}
 export function portals(site, side) {
   // Keep the proposed portals on opposite flanks. A longer bore at Parker
   // or Sunset Peak would put one or both ends beyond an intervening ravine.
@@ -188,15 +106,46 @@ export function portals(site, side) {
   const x = site.x + (side ? 1 : -1) * offset
   return Array.from({ length: 17 }, (_, k) => [x, site.y + 120 * (8 - k)])
 }
-export function sight(m, a, b, eye = 30, receiver = 1.6) {
-  const n = Math.ceil(dist(a, b) / 15),
-    z = m.at(...a) + eye,
-    h = m.at(...b) + receiver
-  for (let j = 1; j < n; j++) {
-    const t = j / n
-    if (m.at(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t) > z + (h - z) * t) return false
+// Use the same continuous bilinear visibility test as the detailed sightline map.
+// Profile points include interior extrema of terrain minus line of sight.
+export function sight(m, a, b, eye = 30, receiver = 1.6, rows = null) {
+  const start = m.at(...a) + eye,
+    end = m.at(...b) + receiver
+  const clear = traceCell(m.at, a, start, b, end) === CLEAR
+  if (rows) {
+    const run = dist(a, b)
+    if (!run) return clear
+    const cuts = breaks(a, b, run)
+    const at = (d) => between(a, b, d / run)
+    const lineAt = (d) => start + (end - start) * (d / run)
+    const separation = (d) => lineAt(d) - m.at(...at(d))
+    for (const d of plotDistances(run, cuts.concat(extrema(cuts, separation)))) {
+      const p = at(d),
+        z = m.at(...p),
+        line = lineAt(d)
+      rows.push({ p, z, line, gap: Math.abs(line - z) <= visibilityEpsilon ? 0 : line - z, d })
+    }
   }
-  return true
+  return clear
+}
+// Choose an actual cell from the coverage grid. A change of height, tower or
+// map view leaves the receiver exactly where the student placed it.
+export function signalProfile(m, from, point, height) {
+  const rows = []
+  const clear = sight(m, from, point, height, 1.6, rows)
+  const target =
+    rows.length < 3
+      ? 0
+      : rows.reduce((k, r, i) => (i && i < rows.length - 1 && r.gap < rows[k].gap ? i : k), 1)
+  return { kind: 'radio', rows, clear, target, height, from, point }
+}
+export function gridRef(p) {
+  // A classroom grid tied to HK1980 metres. Identify the 100 m cell
+  // containing the point, never round to the next cell at the boundary.
+  return p.map((v) => String(Math.floor(v / 100) % 1000).padStart(3, '0')).join('')
+}
+export function gradient(run, rise) {
+  return rise === 0 ? '水平' : '1 : ' + (run / Math.abs(rise)).toFixed(1)
 }
 export function sampleLand(m, view, w = 84, h = 60) {
   const land = []
@@ -216,7 +165,7 @@ export function signals(m, sample, posts, height, cache = new Map()) {
       if (cache.size > 64) cache.clear()
       cache.set(
         k,
-        Uint8Array.from(sample.land, ({ p }) => Number(sight(m, a, p, height))),
+        Uint8Array.from(sample.land, ({ p }) => Number(sight(m, a, p, height)))
       )
     }
     const bits = cache.get(k)
@@ -235,18 +184,53 @@ export function signals(m, sample, posts, height, cache = new Map()) {
   }
   return { counts, each, reach, overlap, total: counts.length, percent: (100 * reach) / counts.length }
 }
-export function horizon(m, p, az, limit = 6000, step = 15, eye = 1.6) {
+// For each bilinear patch maximise (z(d) - eye) / d. With d = t + h*u
+// and z-eye = f + b*u + a*u², the sign of the derivative is the sign of
+// b*t - h*f + a*u*(2*t + h*u). Only concave patches can peak inside.
+export function horizon(m, p, az, limit = 6000, _step = 15, eye = 1.6) {
   const start = m.at(...p) + eye,
     dx = Math.sin(az * D),
     dy = Math.cos(az * D)
+  function edge(pos, origin, dir) {
+    if (Math.abs(dir) < 1e-14) return Infinity
+    const j = (pos - origin) / STEP
+    return (origin + (dir > 0 ? Math.floor(j) + 1 : Math.ceil(j) - 1) * STEP - pos) / dir
+  }
+  let tx = edge(p[0], WEST, dx),
+    ty = edge(p[1], SOUTH, dy)
+  const sx = STEP / Math.abs(dx),
+    sy = STEP / Math.abs(dy)
   let slope = -Infinity,
-    distance = 0
-  for (let d = step; d <= limit; d += step) {
-    const v = (m.at(p[0] + d * dx, p[1] + d * dy) - start) / d
-    if (v > slope) {
-      slope = v
-      distance = d
+    distance = 0,
+    t = 0,
+    f = -eye
+  const ground = (d) => m.at(p[0] + dx * d, p[1] + dy * d) - start
+  while (t < limit) {
+    const end = Math.min(limit, tx, ty),
+      h = end - t
+    const g = ground((t + end) / 2),
+      v = ground(end)
+    if (v / end > slope) {
+      slope = v / end
+      distance = end
     }
+    const a = 2 * (f + v - 2 * g),
+      b = v - f - a,
+      k = b * t - h * f
+    if (a < 0 && k > 0 && k + a * (2 * t + h) < 0) {
+      const l = k / -a,
+        u = l / (Math.sqrt(t * t + h * l) + t),
+        d = t + h * u
+      const s = (f + u * (b + a * u)) / d
+      if (s > slope) {
+        slope = s
+        distance = d
+      }
+    }
+    t = end
+    f = v
+    if (tx <= t + 1e-9) tx += sx
+    if (ty <= t + 1e-9) ty += sy
   }
   return { angle: Math.atan(slope) / D, distance }
 }
@@ -265,7 +249,8 @@ export function sunDay(m, p, day) {
   const slots = []
   const { step } = sunWindow
   for (let t = 0; t < 1440; t += step) {
-    const { alt, visible } = sunAt(m, p, day, t + step / 2)
+    const { alt, az } = solar(day, t + step / 2)
+    const visible = alt > 0 && alt > horizon(m, p, az).angle
     if (visible) {
       sum += step
       first ??= t
@@ -277,8 +262,8 @@ export function sunDay(m, p, day) {
 }
 // Rotate the DEM into strips parallel to the sunlight. A decreasing queue
 // keeps the highest obstruction (height minus the solar slope) in the next
-// 6 km. Interleave strips 15 m apart along each ray to match sunAt precisely
-// at every strip sample. Interpolate *clearance* before shading the display,
+// 6 km. The map uses 5 m spacing at rest and a faster preview during playback.
+// Pins use the continuous horizon. Interpolate clearance for the map,
 // so the boundary can pass through a pixel rather than jumping a whole cell.
 export function shadow(m, view, day, t, w = 504, h = 360, subdivisions = 3) {
   const { alt, az } = solar(day, t)
@@ -303,10 +288,10 @@ export function shadow(m, view, day, t, w = 504, h = 360, subdivisions = 3) {
     const cx = view.x + dy * a * spacing,
       cy = view.y - dx * a * spacing
     const start = (a + u0) * stride
-    for (let parity = 0; parity < subdivisions; parity++) {
+    {
       let head = 0,
         end = 0
-      for (let k = parity - extent; k <= 2 * v0; k += subdivisions) {
+      for (let k = -extent; k <= 2 * v0; k++) {
         const distance = (v0 - k) * spacing
         const z = m.at(cx + dx * distance, cy + dy * distance) + slope * k
         while (head < end && index[head] < k - extent) head++

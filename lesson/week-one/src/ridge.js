@@ -111,6 +111,11 @@ export function extend(lab) {
   }
   function sync() {
     const { s, pf, at } = api.read()
+    const site=locationIndex(s)
+    pane.dataset.exercise=site<0?'R01':'R0'+(site+1)
+    pane.dataset.observation=s.reveal && site>=0
+      ? 'A 離地 '+s.eyeA.toFixed(1)+' 米，B 離地 '+s.eyeB.toFixed(1)+' 米，'+(pf.blocked?'視線受阻。':'未見地形遮擋。')
+      : ''
     const live = !!engine && !lost
     const key = [s.a, s.b, s.eyeA].join(',')
     latestKey = key + ',' + s.eyeB + ',' + s.reveal
@@ -205,8 +210,8 @@ export function extend(lab) {
       shortcut.textContent = edge ? '減 0.1 m' : near ? '加 0.1 m' : '試加 ' + guess + ' m'
       $('.heightReason').textContent = showKey
         ? atH < 0
-          ? '固定 A，即使 B 離地 1,000 米仍有遮擋。'
-          : '固定 A，每次加 0.1 米，B 最低離地 ' + atH.toFixed(1) + ' 米時，模型視線未被遮擋。'
+          ? '按 15 米地形格網，固定 A，即使 B 離地 1,000 米仍有遮擋。'
+          : '固定 A，按 15 米格網試算，B 最低離地 ' + atH.toFixed(1) + ' 米便通視。0.1 米是調節幅度，換用較細格網可得不同結果。'
         : baseline.blocked
           ? delta > 0.01
             ? 'B 升高了 ' +

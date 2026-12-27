@@ -1,4 +1,8 @@
 // Eight additional field experiments. Sessions live only in this document.
+import { printExercise } from './worksheet.js'
+import { studyDrawing, studyObstacles } from './study-map.js'
+import { curriculum, studyFor } from './learning.js'
+import { deckFor, initialView, strip, extras } from './views.js'
 import { icon } from '../dom.js'
 import { sites, dist, clamp } from './engine.js'
 import { W, H, frame, ring, ink, linkProfile, pin, gold } from './atlas.js'
@@ -116,6 +120,8 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
   let postcard = null,
     coverTimer = 0,
     view,
+    deck,
+    study,
     lastCard = null,
     scrollHome = 0,
     activeSession = null
@@ -127,10 +133,10 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     timer = 0,
     sliding = false,
     inspection = null,
-    resize,
     toastID,
     hover = null
   const history = []
+  const rememberScreen = () => history.push(mode === 'tool' && study?.open ? 'practice' : mode)
   function message(text) {
     clearTimeout(toastID)
     $('#message').textContent = text
@@ -142,9 +148,11 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     sliding = false
     clearInterval(timer)
     clearTimeout(coverTimer)
-    resize?.disconnect()
     dialog.onscroll = $('#body').onscroll = null
     if (mode === 'tool') {
+      study?.end(false)
+      study = null
+      deck?.dispose()
       tool?.a.release?.()
       if (activeSession) activeSession.scroll = $('.inspector')?.scrollTop || 0
     }
@@ -153,6 +161,9 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     hover = null
     $('#message').textContent = ''
   }
+  // A lesson link may open inside a cross-origin classroom frame. Let its
+  // host keep keyboard focus until a user activates the embedded document.
+  const canFocus = () => window === window.top || (navigator.userActivation?.hasBeenActive ?? document.hasFocus())
   function start(name) {
     stop()
     mode = name
@@ -185,7 +196,13 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       <span>${icon('Info', 15)}只供教學，請勿用於實地導航。</span>`
     if (!dialog.open) {
       document.dispatchEvent(new Event('wk:private'))
-      dialog.showModal()
+      // showModal itself runs a focus step, even without autofocus.
+      dialog.inert = !canFocus()
+      try {
+        dialog.showModal()
+      } finally {
+        dialog.inert = false
+      }
     }
     dialog.scrollTop = 0
     $('#body').scrollTop = 0
@@ -194,7 +211,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     const el = $('h1')
     if (el) {
       el.tabIndex = -1
-      el.focus({ preventScroll: true })
+      if (canFocus()) el.focus({ preventScroll: true })
     }
   }
   function home(restore = false) {
@@ -210,6 +227,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         <button data-a="quests">${icon('Waypoints', 19)}${questActive() ? (questScore() === 7 ? '查看七站成績' : '繼續七站挑戰') : '開始七站挑戰'} ${icon('ArrowRight', 17)}</button></div>
       </div>
       <div class="listing"><h2>地形任務</h2>
+      <button class="guideLink" data-a="guide">${icon('GraduationCap', 18)}DSE 課題<span>對照</span>${icon('ChevronRight', 14)}</button>
       <div class="progress"><span class="ticks" aria-hidden="true">${dots(progress)}</span><span>已達標 <b>${total} / 8</b></span></div></div></div>
       <div class="cards">${catalog
         .map(
@@ -217,7 +235,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       <div class="cover"><span class="code">${code(i)}</span>
       ${progress.has(i) ? '<span class="done">' + icon('CircleCheck', 14) + '已達標</span>' : ''}</div>
       <div class="text"><strong>${icon(ic, 20)}${title}</strong>${icon('ArrowUpRight', 18)}
-      <span class="desc">${q}</span></div></button>`,
+      <span class="desc">${q}</span></div></button>`
         )
         .join('')}</div>`
     const m = model(),
@@ -228,7 +246,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     banner.append(c)
     banner.insertAdjacentHTML(
       'beforeend',
-      `<span class="summit" style="left:${x}%;top:${y}%"><b>獅子山 <em>${z} m</em></b></span>`,
+      `<span class="summit" style="left:${x}%;top:${y}%"><b>獅子山 <em>${z} m</em></b></span>`
     )
     const slots = Array.from(root.querySelectorAll('.cover'))
     // Reuse detached canvases on return. Yield between illustrations to keep
@@ -250,9 +268,16 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       else focus()
     } else focus()
   }
+  function guide(returning = false) {
+    if (!returning) rememberScreen()
+    start('guidebook')
+    address('DSE')
+    $('#body').innerHTML = curriculum(catalog)
+    focus()
+  }
   function docs(returning = false) {
     if (mode === 'source') return
-    if (!returning) history.push(mode)
+    if (!returning) rememberScreen()
     start('source')
     const icons = ['Mountain', 'MapPin', 'Droplets', 'Sunrise', 'CloudRain', 'Map', 'Landmark']
     $('#body').innerHTML = `<section class="sources">
@@ -263,7 +288,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         .map(
           ([name, href, text], i) => `
         <div class="data">${icon(icons[i], 22)}<div><a target="_blank" rel="noreferrer noopener" href="${esc(href)}">${name}${icon('ExternalLink', 15)}</a>
-         <span>${text}</span></div></div>`,
+         <span>${text}</span></div></div>`
         )
         .join('')}</div>
       <h2>這些數值怎樣解讀？</h2><p>路線、通視、山影、雨水流向、集水區、隧道及山線由本程式計算。寶藏、機位、配水目標和工程條件由 DD365 設計，政府沒有核證推算結果。</p><p>原始資料的知識產權由政府及有關機構保留。<a target="_blank" rel="noreferrer noopener" href="https://data.gov.hk/tc/terms-and-conditions">資料一線通使用條款 ↗</a></p>
@@ -273,7 +298,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
   }
   function notebook(returning = false) {
     if (mode === 'records') return
-    if (!returning) history.push(mode)
+    if (!returning) rememberScreen()
     start('records')
     const filtered = new Set(records.map((r) => r.index))
     const list = Array.from(filtered).sort((a, b) => a - b)
@@ -311,6 +336,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       options(active)[level],
       active,
       level,
+      study.append(deck.recordData())
     )
   }
   function savePng() {
@@ -320,7 +346,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     }
     const current = record(),
       [title, place] = current.row
-    const out = sheet(current, $('.scene'), $('.shot'), tool.limit, copyright)
+    const out = sheet(current, $('.scene'), $('.shot:not([hidden])'), tool.limit, copyright)
     out.toBlob((file) => {
       if (file) download(file, title + '-' + place + '.png')
       else message('圖像未能下載，請再試一次。')
@@ -330,33 +356,49 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     if (mode !== 'tool' || !dialog.open) return
     const map = $('.scene'),
       g = map.getContext('2d')
-    frame(
-      g,
-      tool.a,
-      (ctx) => {
-        tool.paint(ctx, sliding, map.clientWidth < 530)
-        if (inspection) {
-          const q = tool.a.pos(inspection)
-          ring(ctx, q, 22, '#ffffff')
-          pin(ctx, q, '', ink, 12)
-          pin(ctx, q, '', gold, 6)
-        }
-        if (hover) {
-          ring(ctx, hover, 13, '#ffffff')
-          ring(ctx, hover, 16, ink)
-        }
-      },
-      !tool.coast,
-      map.clientWidth < 530,
-      view,
-    )
-    if (tool.hud) {
+    const small = map.clientWidth < 530
+    if (!deck.paint(g, small, sliding, inspection)) {
+      const chart = view.lens === 'contours'
+      const mark = tool.coast
+        ? []
+        : (view.study ? studyObstacles(tool, view.study) : tool.markers().map(([p]) => p)).map(tool.a.pos)
+      frame(
+        g,
+        tool.a,
+        (ctx) => {
+          if (!view.study || !chart) tool.paint(ctx, sliding, small, view.lens, view.study)
+          if (view.study) studyDrawing(ctx, tool, view.study, small, view.lens, view)
+          deck.overlay(ctx, small)
+          if (inspection) {
+            const q = tool.a.pos(inspection)
+            ring(ctx, q, 22, '#ffffff')
+            pin(ctx, q, '', ink, 12)
+            pin(ctx, q, '', gold, 6)
+          }
+          if (hover)
+            for (const dx of tool.pair ? [-W / 4, W / 4] : [0]) {
+              const q = [hover[0] + dx, hover[1]]
+              ring(ctx, q, 13, '#ffffff')
+              ring(ctx, q, 16, ink)
+            }
+        },
+        !tool.coast,
+        small,
+        { ...view, labels: ![1, 3].includes(active) && !(active === 2 && tool.hasPosts), omit: mark }
+      )
+      if (tool.hud && !chart) {
+        g.save()
+        g.scale(map.width / W, map.height / H)
+        tool.hud(g, map.clientWidth < 530)
+        g.restore()
+      }
+    } else if (tool.hud && view.lens === 'model') {
       g.save()
       g.scale(map.width / W, map.height / H)
-      tool.hud(g, map.clientWidth < 530)
+      tool.hud(g, small)
       g.restore()
     }
-    if (tool.extra) {
+    if (tool.extra && !$('.shot').hidden) {
       const ex = $('.shot').getContext('2d')
       ex.setTransform(1.5, 0, 0, 1.5, 0, 0)
       tool.extra(ex)
@@ -364,7 +406,12 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
   }
   function request() {
     cancelAnimationFrame(raf)
-    raf = requestAnimationFrame(draw)
+    // A report or viewport change can resize both the map and its controls.
+    // Measure once in the same frame, outside the browser's resize delivery.
+    raf = requestAnimationFrame(() => {
+      draw()
+      updateJump()
+    })
   }
   function paintRange(el) {
     const p = (100 * (el.value - el.min)) / (el.max - el.min || 1)
@@ -414,7 +461,9 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         })
     }
     prepareInputs()
-    if (tool.extra) cameraActions()
+    if (tool.coast) deck.sync()
+    else navStatus()
+    if (tool.extra && !view.study) cameraActions()
     if (tool.coast) {
       $('.scene').classList.toggle('movable', tool.canPan())
       $('.scene').classList.toggle('dividing', !!tool.handles().length)
@@ -448,9 +497,10 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     const badge = $('.zoomValue')
     badge.hidden = z === 1
     badge.textContent = z + '×'
+    deck.sync()
   }
   function zoomBy(change, center) {
-    if (tool.coast) return
+    if (tool.coast || deck.special) return
     const z = view.zoom,
       next = change === 0 ? 1 : clamp(z + change * 0.5, 1, 3)
     const [x, y] = center || [view.x + W / (2 * z), view.y + H / (2 * z)]
@@ -501,12 +551,31 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         start = { x: e.clientX, a: Number(rotation.value), scale: Number(fov.value) / r.width }
       }
       shot.onpointermove = (e) => {
-        if (start && shot.hasPointerCapture(e.pointerId)) turn(start.a + (start.x - e.clientX) * start.scale)
+        if (!view.study && start && shot.hasPointerCapture(e.pointerId))
+          turn(start.a + (start.x - e.clientX) * start.scale)
       }
     }
   }
   function pointer() {
     const node = $('.scene')
+    const reading = $('.cursorValue')
+    const clearCursor = () => {
+      reading.textContent = ''
+    }
+    node.addEventListener('blur', clearCursor)
+    node.addEventListener('pointerdown', clearCursor)
+    function describe(p) {
+      const [x, y] = p.map(Math.round)
+      const [mx, my] = tool.a.pos(p)
+      reading.classList.toggle(
+        'lower',
+        (my - view.y) * view.zoom < H * 0.24 && (mx - view.x) * view.zoom < W * 0.8
+      )
+      const z = model().at(...p)
+      const height = !tool.coast && Number.isFinite(z) ? '，高程 ' + Math.round(z) + ' 米' : ''
+      const coverage = tool.coverageAt?.(p)
+      reading.textContent = '東 ' + x + '，北 ' + y + height + (coverage ? '，' + coverage : '')
+    }
     let point = null
     const local = (e) => {
       const r = node.getBoundingClientRect()
@@ -514,19 +583,25 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     }
     const pos = (e) => {
       const [x, y] = local(e)
-      return [view.x + x / view.zoom, view.y + y / view.zoom]
+      return [view.x + (tool.coast ? tool.localX(x) : x) / view.zoom, view.y + y / view.zoom]
     }
     const send = (q, k) => {
-      tool.move(tool.a.v.at(q[0] / W, q[1] / H), k)
+      const p = tool.a.v.at(q[0] / W, q[1] / H)
+      if (deck.read(p)) return
+      tool.move(p, k)
       report()
     }
     node.onpointerdown = (e) => {
       if (point || e.button !== 0) return
       node.setPointerCapture(e.pointerId)
+      if (deck.special) {
+        deck.start(e, local(e))
+        return
+      }
       const q = pos(e)
       let k = null,
         nearest = Math.max(20, (22 * W) / (node.getBoundingClientRect().width * view.zoom))
-      for (const [i, p] of (tool.handles?.() || []).entries()) {
+      for (const [i, p] of (view.measure || view.study ? [] : tool.handles?.() || []).entries()) {
         const r = tool.a.pos(p),
           d = tool.coast ? Math.abs(q[0] - r[0]) : dist(q, r)
         if (d < nearest) {
@@ -538,6 +613,10 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       hover = null
     }
     node.onpointermove = (e) => {
+      if (deck.special) {
+        deck.move(e, local(e))
+        return
+      }
       if (!point || point.id !== e.pointerId) return
       const q = pos(e)
       const at = local(e)
@@ -560,6 +639,10 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       }
     }
     node.onpointerup = (e) => {
+      if (deck.special) {
+        deck.end(e, local(e))
+        return
+      }
       if (!point || point.id !== e.pointerId) return
       const q = pos(e),
         { k, drag } = point
@@ -570,9 +653,11 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     }
     node.onlostpointercapture = node.onpointercancel = () => {
       point = null
+      deck.cancel()
     }
     node.onkeydown = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+      if (deck.key(e)) return
       if (!tool.coast && ['+', '=', '-', '0'].includes(e.key)) {
         e.preventDefault()
         zoomBy(e.key === '0' ? 0 : e.key === '-' ? -1 : 1, hover)
@@ -585,27 +670,32 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       if (e.key in moves) {
         const step = e.shiftKey ? 35 : Math.max(2, (15 * W) / tool.a.v.w)
         hover = hover.map((x, i) => clamp(x + step * moves[e.key][i], 0, i ? H : W))
+        if (tool.pair) hover[0] = clamp(hover[0], W / 4, (W * 3) / 4)
         if (view.zoom > 1) {
           view.x = clamp(view.x, hover[0] - W / view.zoom + 18, hover[0] - 18)
           view.y = clamp(view.y, hover[1] - H / view.zoom + 18, hover[1] - 18)
           bound()
         }
+        describe(tool.a.v.at(hover[0] / W, hover[1] / H))
         request()
-      } else send(hover, null)
+      } else {
+        send(hover, null)
+        describe(tool.a.v.at(hover[0] / W, hover[1] / H))
+      }
     }
   }
   // The map stays in view while the inspector scrolls. A labelled shortcut
   // makes the hidden portion discoverable on short displays and on touch.
   function scrollState() {
     const area = $('.inspector'),
-      target = $('#result'),
+      target = view.study ? $('.reason') : $('#result'),
       board = $('.board')
     const stacked = getComputedStyle(area).overflowY === 'visible'
     const parent = getComputedStyle($('#body')).overflowY === 'auto' ? $('#body') : dialog
     const scroller = stacked ? parent : area
     const limit = scroller.scrollHeight - scroller.clientHeight
     const y = scroller.scrollTop
-    const pinned = $('.shot') || board
+    const pinned = $('.shot:not([hidden])') || board
     const offset = stacked && getComputedStyle(pinned).position === 'sticky' ? pinned.offsetHeight : 0
     const anchor = scroller.getBoundingClientRect().top + offset + (stacked ? 12 : 4)
     const top = target.getBoundingClientRect().top - anchor + y
@@ -615,14 +705,24 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
   function updateJump() {
     const button = $('[data-a=jump]')
     if (!button || mode !== 'tool' || !dialog.open) return
-    const { limit, bottom, y } = scrollState()
+    const { scroller, limit, bottom, y } = scrollState()
+    const panel = $('.inspector')
+    panel.classList.toggle('moreAbove', scroller === panel && y > 3)
+    panel.classList.toggle('moreBelow', scroller === panel && limit - y > 3)
     button.hidden = limit < 50
     if (button.hidden) return
     const dir = y >= bottom - 8 ? 'up' : 'down'
-    if (button.dataset.dir === dir) return
+    const quiz = !!view.study
+    if (button.dataset.dir === dir && button.dataset.study === String(quiz)) return
+    button.dataset.study = String(quiz)
     button.dataset.dir = dir
-    button.innerHTML = icon(dir === 'up' ? 'ArrowUp' : 'ArrowDown', 15) + (dir === 'up' ? '設定' : '結果')
-    button.setAttribute('aria-label', dir === 'up' ? '返回設定' : '查看結果')
+    button.innerHTML =
+      icon(dir === 'up' ? 'ArrowUp' : 'ArrowDown', 15) +
+      (quiz ? (dir === 'up' ? '題目' : '解釋') : dir === 'up' ? '設定' : '結果')
+    button.setAttribute(
+      'aria-label',
+      quiz ? (dir === 'up' ? '返回題目' : '撰寫解釋') : dir === 'up' ? '返回設定' : '查看結果'
+    )
   }
   function jump(reveal) {
     const { scroller, bottom } = scrollState()
@@ -631,6 +731,16 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       top,
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
     })
+  }
+  function expand(on) {
+    $('.wrap').classList.toggle('expanded', on)
+    const button = $('[data-a=expand]')
+    button.setAttribute('aria-pressed', String(on))
+    button.title = on ? '收起地圖' : '展開地圖'
+    button.setAttribute('aria-label', button.title)
+    button.innerHTML = icon(on ? 'Minimize2' : 'Maximize2', 16)
+    if (!on) button.focus({ preventScroll: true })
+    request()
   }
   function open(i, which, reset = false) {
     if (!catalog[i]) return
@@ -643,7 +753,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     const key = i + '-' + level
     if (reset || !sessions.has(key)) {
       const tool = catalog[i][4](model(), i === 3 || i === 4 ? level : sites[level], request)
-      sessions.set(key, { tool, view: { zoom: 1, x: 0, y: 0, style: 'relief' }, scroll: 0 })
+      sessions.set(key, { tool, view: initialView(), scroll: 0 })
     }
     activeSession = sessions.get(key)
     tool = activeSession.tool
@@ -656,13 +766,15 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       <h3>任務目標</h3><p>${tool.goal}</p>
       <h3>操作方法</h3><p>${tool.help}</p>
       ${!tool.coast ? '<p>可用 ＋、− 縮放。放大後，拖動空白位置移圖，按「顯示全圖」還原。按「等高線」切換顯示。</p>' : ''}
+      ${tool.coast ? '<p>選「並排」可在兩幅圖的相同位置量距。選「左圖」或「右圖」可查看單一圖幅。</p>' : '<p>等高線圖採用香港 1980 方格網，每公里標示一條藍線。六位數網格座標先讀東行線，再讀北行線。地圖比例隨畫面改變，請用比例尺量距。</p><p>在立體圖拖動旋轉，或按方向鍵調整角度。按地面可選點。按「垂直」切換高度比例，按 0 回到起始角度。</p>'}
+      ${[0, 1, 2, 3, 6].includes(i) ? '<p>在剖面拖動游標，對照小地圖上的黃點。左右鍵逐點移動，Home 和 End 到達兩端。剖面兩軸比例不同，請用實際高差和水平距離計算坡度。</p>' : ''}
       <p>在地圖使用方向鍵移動游標，按住 Shift 加速，按 Enter 選點。</p>
       <h3>算法與限制</h3><p>${tool.limit}</p>
       <div class="row"><button data-a="source">${icon('Database', 16)}資料來源</button><button class="hot" data-a="dismiss">繼續實驗</button></div>
     </div></dialog>`
     const controls = tool.coast
       ? ''
-      : `<div class="mapTools">
+      : `<div class="mapTools planTools">
       ${chip('lines', 'Layers3', '等高線', 'layer')}
       ${chip('scale-0', 'Minus', '縮小')}
       ${chip('scale-1', 'Plus', '放大')}
@@ -679,33 +791,62 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     </div>
     <div class="layout">
       <section class="board" aria-label="互動地圖">
+        ${strip(i)}
         <div class="map ${tool.extra ? 'withPhoto' : ''}">
         ${tool.extra ? '<canvas aria-label="目標及模擬山線" width="1260" height="495" class="shot"></canvas>' : ''}
         <div class="region"><canvas tabindex="0" width="1260" height="900" class="scene" aria-label="${title}互動地圖。方向鍵移動游標，Shift 加速，按 Enter 落點。"></canvas>
-        <span class="zoomValue" hidden></span></div></div>
-        <div class="mapbar"><div class="legend">${tool.key}</div>${controls}</div>
+        <span class="zoomValue" hidden></span><span class="cursorValue" role="status" aria-atomic="true"></span></div></div>
+        <div class="mapbar"><div class="legend">${tool.key}</div>${controls}${extras}</div>
         <div class="guide">${icon('MousePointer2', 16)}<span>${tool.help}</span></div>
       </section>
       <section class="panel" aria-label="實驗設定和觀察">
        <div class="head"><h2>${icon(symbol, 19)}實驗設定</h2><span id="pass" role="status"></span>
+       <button data-a="learn" aria-pressed="false" aria-controls="practice">${icon('GraduationCap', 16)}DSE 練習</button>
        <button class="quiet" data-a="reset" title="重設這個地點的設定">${icon('RotateCcw', 15)}重設</button></div>
        <div class="inspector"><div id="inputs"></div>
        <div id="result" aria-live="polite" aria-atomic="true"></div>
        <div class="more"><button class="quiet" data-a="help">${icon('BookOpen', 15)}算法與限制</button>
-       <button class="quiet" data-a="source">${icon('Database', 14)}${layers[i]}</button></div></div>
+       <button class="quiet" data-a="source">${icon('Database', 14)}${layers[i]}</button></div><section class="learning" id="practice" hidden></section></div>
        <div class="actions"><button data-a="jump" aria-controls="result" hidden></button><button data-a="memo">${icon('NotebookPen', 17)}記錄</button>
        <button data-a="png" title="下載地圖和觀察結果">${icon('Download', 17)}存圖</button>
        <button data-a="${i < 7 ? 'open-' + (i + 1) : 'back'}" class="hot">${i < 7 ? '下一項' : '回總覽'}${icon('ArrowRight', 16)}</button></div>
       </section>
     </div>${help}`
+    deck = deckFor(root, tool, i, view, report, request)
+    study = studyFor(
+      root,
+      tool,
+      activeSession,
+      deck,
+      i,
+      request,
+      (on) => address((on ? 'DSE-' : '') + code(i)),
+      (target) => {
+        const scroll = scrollState().scroller
+        if (target === 'plot' || target === 'checked') {
+          const rect = $(target === 'plot' ? '.sketch' : '.drawArea').getBoundingClientRect()
+          const sticky = scroll !== $('.inspector') && getComputedStyle($('.board')).position === 'sticky'
+          const offset = sticky ? $('.board').offsetHeight + 5 : 0
+          const space = scroll.getBoundingClientRect()
+          const diff = rect.top - space.top - offset - 6
+          scroll.scrollTop +=
+            target === 'plot'
+              ? diff
+              : Math.max(diff, $('.sketch').getBoundingClientRect().bottom - space.bottom)
+        } else if (scroll !== $('.inspector')) {
+          const map = $('.board')
+          if (target === 'proof' || getComputedStyle(map).position === 'sticky' || $('.shot'))
+            $('.viewstrip').scrollIntoView({ block: 'start' })
+          else $('.panel').scrollIntoView({ block: 'start' })
+        }
+      }
+    )
     focus()
     pointer()
     navStatus()
     report()
     $('.inspector').scrollTop = activeSession.scroll
     $('.inspector').onscroll = dialog.onscroll = $('#body').onscroll = updateJump
-    resize = new ResizeObserver(updateJump)
-    for (const node of ['.inspector', '#result', '#inputs', '.layout']) resize.observe($(node))
     updateJump()
     if (tool.tick)
       timer = setInterval(() => {
@@ -718,10 +859,16 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         }
       }, tool.interval)
   }
+  function lesson(i) {
+    open(i)
+    study.begin()
+  }
   function goBack() {
     const prev = history.pop()
-    if (prev === 'records') notebook(true)
+    if (prev === 'guidebook') guide(true)
+    else if (prev === 'records') notebook(true)
     else if (prev === 'source') docs(true)
+    else if (prev === 'practice' && active >= 0) lesson(active)
     else if (prev === 'tool' && active >= 0) open(active)
     else home(true)
   }
@@ -746,6 +893,28 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       $('.manual').close()
       return
     }
+    if (k === 'guide') {
+      guide()
+      return
+    }
+    if (k === 'lesson') {
+      lesson(+v)
+      return
+    }
+    if (k === 'expand') {
+      expand(!$('.expanded'))
+      return
+    }
+    if (k === 'printstudy' && study?.open) {
+      if (tool.ready && !tool.ready()) {
+        message('請先等兩幅地圖載入。')
+        return
+      }
+      printExercise(tool, view.study, catalog[active][0], options(active)[level], v === 'both')
+      return
+    }
+    if (mode === 'tool' && study.action(k, v)) return
+    if (mode === 'tool' && deck.act(k, v)) return
     if (k === 'scale' || k === 'fit') {
       zoomBy(k === 'fit' ? 0 : v === '1' ? 1 : -1)
       return
@@ -822,6 +991,10 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       return
     }
     tool.act(k, +v)
+    if (active === 2 && view.lens === 'section' && !tool.testing) {
+      deck.select('relief')
+      return
+    }
     report()
     if (k === 'check' || k === 'dig') jump(true)
     if (k === 'next') jump(false)
@@ -857,7 +1030,9 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       return
     }
     if (k === 'place') {
+      const practice = study?.open
       open(active, val)
+      if (practice) study.begin()
       return
     }
     tool.act(k, val)
@@ -879,7 +1054,10 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !canGoBack()) return
     e.preventDefault()
     e.stopPropagation()
-    if (!e.repeat) goBack()
+    if (e.repeat) return
+    if ($('.expanded')) expand(false)
+    else if (study?.open) study.end()
+    else goBack()
   })
   dialog.addEventListener('cancel', (e) => {
     if (e.cancelable && canGoBack()) {
@@ -890,11 +1068,13 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
   dialog.addEventListener('close', () => {
     if (dialog.open) return
     stop()
-    if (/^#(tasks|T0[1-8])$/i.test(location.hash)) back()
+    if (/^#(tasks|DSE|(?:DSE-)?T0[1-8])$/i.test(location.hash)) back()
   })
   return {
     home,
     open,
+    guide,
+    lesson,
     hide() {
       if (dialog.open) dialog.close()
     },

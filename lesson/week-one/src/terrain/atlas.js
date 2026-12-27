@@ -1,4 +1,6 @@
+import { contourInk, gridInk, releaseContours } from './contours.js'
 import { clamp, field, ratio, D } from './engine.js'
+import { reading } from './criteria.js'
 import { id, LAKE } from '../../../watershed/src/grid.js'
 
 export const W = 840,
@@ -125,7 +127,9 @@ export function relief(m, v, width = W, style = 'relief') {
       z[(j + margin) * stride + i + margin] = Number.isFinite(e) ? e : 0
     }
   const paper = style === 'paper',
-    plain = style === 'plain',
+    sheet = style === 'contours',
+    model = style === 'model',
+    plain = style === 'plain' || sheet,
     storm = style === 'storm'
   let rng = 5871
   for (let j = 0; j < h; j++)
@@ -139,11 +143,13 @@ export function relief(m, v, width = W, style = 'relief') {
       let r, b, green
       if (e <= 0 || f >= LAKE) {
         const l = grain * 0.72 + 6 * (j / h - i / width) + 1.8 * Math.sin(j * 0.7 + i * 0.02)
-        ;[r, green, b] = storm
-          ? [55 + l, 172 + l, 191 + l]
-          : f >= LAKE
-            ? [42 + l, 154 + l, 169 + l]
-            : [39 + l, 128 + l, 160 + l]
+        ;[r, green, b] = sheet
+          ? [166 + l, 216 + l, 231 + l]
+          : storm
+            ? [55 + l, 172 + l, 191 + l]
+            : f >= LAKE
+              ? [42 + l, 154 + l, 169 + l]
+              : [39 + l, 128 + l, 160 + l]
       } else {
         const dx = (z[k + 1] - z[k - 1]) * 0.5,
           dy = (z[k + stride] - z[k - stride]) * 0.5
@@ -171,7 +177,25 @@ export function relief(m, v, width = W, style = 'relief') {
         r = color[0] * s + 32 * bright + grain + 12 * opacity
         green = color[1] * s + 14 * bright + grain + 41 * opacity
         b = color[2] * s - 14 * shade + grain + 30 * opacity
-        if (paper) {
+        if (sheet) {
+          const shadow = shade * 21 + grain * 0.4
+          r = 248 + shadow
+          green = 246 + shadow
+          b = 226 + shadow
+        } else if (model) {
+          const u = clamp(0.57 + shade * 0.55, 0.1, 1)
+          const ridge = clamp((e - 165) / 365, 0, 1),
+            sunlit = clamp(shade * 1.4, 0, 1)
+          const moss = Math.max(0, u - 0.37) * ridge
+          r = 12 + 64 * u + 121 * moss + 34 * sunlit + grain
+          green = 47 + 112 * u + 35 * moss + 13 * sunlit + grain
+          b = 53 + 56 * u - 61 * moss + grain
+          if (opacity > 0) {
+            r += opacity * 85
+            green += opacity * 67
+            b += opacity * 38
+          }
+        } else if (paper) {
           r = 233 + shade * 42 + grain - opacity * 102
           green = 216 + shade * 58 + grain - opacity * 137
           b = 166 + shade * 65 + grain - opacity * 128
@@ -179,6 +203,12 @@ export function relief(m, v, width = W, style = 'relief') {
           r = 7 + r * 0.22
           green = 17 + green * 0.61
           b = 43 + b * 0.69
+        } else {
+          // Keep the terrain distinct from the cyan coverage and rainfall layers.
+          const sand = clamp((e - 200) / 350, 0, 1)
+          r = 14 + r * 0.9 + 9 * sand
+          green = 10 + green * 0.913
+          b = 20 + b * 0.8 - 6 * sand
         }
       }
       data[p] = r
@@ -269,6 +299,7 @@ export function atlas(m, site) {
     peaks,
     release() {
       base = null
+      releaseContours(this)
     },
     base(g, style = 'relief') {
       if (base?.dataset.style !== style) {
@@ -324,10 +355,21 @@ export function frame(g, atlas, put, show = true, compact = false, view = {}) {
   g.save()
   g.scale(zoom, zoom)
   g.translate(-x, -y)
-  atlas.base(g, style)
+  const chart = view.lens === 'contours'
+  atlas.base(g, chart ? 'contours' : style)
+  if (show && (chart || (style !== 'plain' && view.labels))) {
+    contourInk(g, atlas, view, compact, view.omit || [])
+    if (chart && view.grid !== false) {
+      g.save()
+      g.translate(x, y)
+      g.scale(1 / zoom, 1 / zoom)
+      gridInk(g, atlas, view, compact)
+      g.restore()
+    }
+  }
   put(g)
   g.restore()
-  decorate(g, atlas.v, show && style !== 'plain', compact, zoom)
+  if (!view.paired) decorate(g, atlas.v, show && (chart || style !== 'plain'), compact, zoom)
   g.restore()
 }
 // The horizontal coordinate is true horizontal distance. Both the ground and
@@ -341,7 +383,9 @@ export function profileChart(rows, tunnel = false, worst = -1) {
   const y = (z) => (88 - (78 * (z - low)) / (hi - low)).toFixed(2)
   const points = (data, key) => data.map((r) => x(r) + ',' + y(r[key])).join(' ')
   const ground = points(rows, 'z')
-  const danger = tunnel ? [] : rows.slice(0, worst + 1).filter((r) => r.d >= rows[worst].d - 60)
+  const danger = tunnel ? [] : rows.slice(0, worst + 1).filter((r) => r.d >= rows[worst].d - 60 - 1e-7)
+  const roof = tunnel && rows[worst]?.cover < 0 ? rows[worst] : null
+  const side = roof && +y(roof.z) < 24 ? 1 : -1
   const kind = tunnel ? '隧道剖面' : '高程剖面'
   const line = tunnel ? points(rows, 'line') : points(danger, 'z')
   return `<figure class="profile">
@@ -356,6 +400,13 @@ export function profileChart(rows, tunnel = false, worst = -1) {
       <polygon fill="url(#altitude)" points="38,88 ${ground} 329,88"/>
       <polyline fill="none" stroke="#09755e" stroke-width="2.1" stroke-linejoin="round" points="${ground}"/>
       <polyline fill="none" stroke="${tunnel ? '#ba5622' : '#d83d28'}" stroke-width="${tunnel ? 2.7 : 4}" stroke-linecap="round" stroke-linejoin="round" points="${line}"/>
+      ${roof
+        ? `<g transform="translate(${x(roof)} ${y(roof.z)})" class="exposedRoof">
+        <path d="M0 0V${side * 10}" stroke="white" stroke-width="3"/><path d="M0 0V${side * 10}" stroke="#922d1d" stroke-width="1.6"/>
+        <circle cy="${side * 14}" r="7" fill="#922d1d" stroke="white" stroke-width="1.4"/>
+        <text y="${side * 14 + 3.4}" text-anchor="middle" fill="white" font-size="10" font-weight="800">!</text>
+      </g>`
+        : ''}
       <g fill="#44645f" font-size="11" text-anchor="end">
         <text x="32" y="14">${hi}</text><text x="32" y="53">${(hi + low) / 2}</text><text x="32" y="91">${low}</text>
         <text x="32" y="107">m</text><text x="38" y="107" text-anchor="start">A</text><text x="329" y="107">${Math.round(d).toLocaleString('en-US')} m　B</text>
@@ -379,7 +430,7 @@ export function linkProfile(node, rows, highlight) {
     const { d, z, cover, p } = rows[index],
       point = pts.getItem(index)
     const caption =
-      Math.round(d) + ' m · ' + (cover == null ? '高程 ' + Math.round(z) : '覆土 ' + cover.toFixed(1)) + ' m'
+      Math.round(d) + ' m · ' + (cover == null ? '高程 ' + Math.round(z) : '覆土 ' + reading(cover, [0, 8])) + ' m'
     plot.setAttribute('aria-valuenow', String(Math.round(d)))
     plot.setAttribute('aria-valuetext', caption)
     mark.setAttribute('transform', 'translate(' + point.x + ' 0)')

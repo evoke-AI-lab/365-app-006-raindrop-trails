@@ -706,3 +706,27 @@
     min-height: 0;
   }
 }
+
+/* Keep the question and check action together directly under the phone map.
+   Once revealed, the profile again comes first. No fixed overlay on the map. */
+@media(max-width: 724px){
+ .w1.ridge .ridgeSide:has(.ballot){order:1}
+ .w1.ridge .geoDesk:has(.ballot) .profilePaper{order:2}
+ .w1.ridge .ridgeSide #stats:has(.ballot){
+    display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;
+    padding:12px;align-items:center
+ }
+ .w1.ridge .ridgeSide #stats:has(.ballot)>*{grid-column:1/-1;margin:0}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .reading{grid-row:1;padding:9px 12px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .reading h2{font-size:17px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .reading p{font-size:13px;line-height:1.45;margin-top:4px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .ballot{grid-column:1;grid-row:2;display:flex;gap:6px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) [data-do=vote]{flex:1;min-height:46px;padding:7px 5px;font-size:15px;white-space:nowrap}
+ .w1.ridge .ridgeSide #stats:has(.ballot) [data-do=reveal]{grid-column:2;grid-row:2;font-size:15px;min-height:46px;padding:7px 11px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .fine{grid-row:3}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .spread{order:4}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .ends{order:5}
+}
+@media(max-width:412px){
+ .w1.ridge .ridgeSide #stats:has(.ballot) button .ic{display:none}
+}

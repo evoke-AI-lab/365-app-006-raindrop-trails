@@ -8,7 +8,7 @@ const tools = [
   ['派題', 'QrCode'],
 ]
 const textByLink = ['可用同一部裝置重試，亦可以用另一部裝置掃碼。', '只傳送課題起點，不會傳送輸入內容。']
-const helper={goals:'在「檔案」下載工作檔，下次可繼續繪畫。分享圖片只包含預覽中可見的內容。',found:'組裝遊戲無須拍照或打字。使用鍵盤時，按 Tab 選擇材料，按 Enter 拿起，再按一次 Enter 放下。'}
+const helper={goals:'在「檔案」下載工作檔，下次可繼續繪畫。分享圖片只包含預覽中可見的內容。',found:'組裝遊戲無須拍照或打字。使用鍵盤時，按 Tab 選擇材料，按 Enter 拿起，再按一次 Enter 放下。發射時用方向鍵瞄準，按 Enter 放手。'}
 export function openGuide(extra) {
   const t = page(id),
     help = $('[data-do=help],.mast [data-act=help]')

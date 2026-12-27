@@ -3,7 +3,7 @@
 import { canvas, ink } from './atlas.js'
 import { esc } from './widgets.js'
 
-export function observation(root, tool, title, place, index, level) {
+export function observation(root, tool, title, place, index, level, detail = {}) {
   const all = (s) => Array.from(root.querySelectorAll(s))
   const read = (el) => el.innerText.replace(/\s+/g, ' ').trim()
   const settings = all('#inputs input,#inputs select,#inputs [aria-pressed=true]')
@@ -22,6 +22,8 @@ export function observation(root, tool, title, place, index, level) {
   const observations = all(
     '.clue .reading,.clue p,#result .reading .condition,#result .coverage .reading,#result p,#result .day',
   ).map(read)
+  settings.unshift(...(detail.settings || []))
+  observations.push(...(detail.comments || []))
   const points = tool.points?.() || tool.handles?.() || []
   const coord = points.length
     ? '香港方格網（米） ' + points.map(([x, y]) => Math.round(x) + ',' + Math.round(y)).join(' → ')

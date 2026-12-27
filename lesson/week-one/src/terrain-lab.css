@@ -55,6 +55,18 @@
 .w1.wstage .terrainModes {
   display: none;
 }
+/* On rotation WebKit can retain a flex row's old width when the parent
+   padding changes. Give tablet rows a margin and keep the parent stable. */
+@media screen and (max-width: 930px) {
+  .w1.rain:not(.wstage) #app {
+    padding-inline: 0;
+  }
+}
+@media screen and (min-width: 691px) and (max-width: 930px) and (min-height: 521px) {
+  .w1.rain:not(.wstage) #app > :is(.mast, .terrainModes, #terrainStages, #lab, .foot) {
+    margin-inline: 17px;
+  }
+}
 @media (max-width: 680px) {
   .w1 .terrainModes {
     gap: 3px;

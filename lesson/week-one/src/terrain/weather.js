@@ -1,8 +1,9 @@
-import { calendar, sunAt, sunDay, sunWindow, shadow, dryAt, xy, storm, travel } from './engine.js'
+import { sunPrecision } from './criteria.js'
+import { shift, D, calendar, sunAt, sunDay, sunWindow, shadow, dryAt, xy, storm, travel } from './engine.js'
 import { atlas, pin, ring, canvas, traceLine, line, ink, gold, W, H } from './atlas.js'
 import { b, row, note, small, metrics, range, names, formatTime as time, n, symbol } from './widgets.js'
 import { union } from '../../../watershed/src/reservoir.js'
-import { delta, id, native } from '../../../watershed/src/grid.js'
+import { delta, id, native, land } from '../../../watershed/src/grid.js'
 import { STEP } from '../../../watershed/src/elevation.js'
 import { trace } from '../../../watershed/src/water.js'
 function player({ sun = false, t, max, playing, quick, cal }) {
@@ -71,7 +72,7 @@ function sunRay(g, q, az, size) {
         [0, 21],
       ],
       '#ffe292',
-      3,
+      3
     )
   }
   g.restore()
@@ -104,7 +105,7 @@ function stamp(g, main, secondary, compact) {
       [a + 24, 29],
     ],
     '#b6c9c5aa',
-    1,
+    1
   )
   g.font = '720 19px system-ui,"PingFang HK"'
   g.fillStyle = '#ffdc7c'
@@ -151,6 +152,30 @@ export function sunshine(m, site) {
   const status = (p, at) => sunAt(m, p, day, at)
   return {
     a,
+    markers: () => pts.map((p, i) => [p, 'AB'[i], status(p, t).visible ? gold : ink]),
+    evidence() {
+      const from = pts[selected],
+        s = status(from, t),
+        origin = m.at(...from) + 1.6,
+        slope = Math.tan(s.alt * D)
+      const distances = Array.from({ length: 401 }, (_, j) => j * 15).filter(
+        (d) => Math.abs(d - s.edge.distance) > 1e-7
+      )
+      distances.push(s.edge.distance)
+      const rows = distances
+        .sort((a, b) => a - b)
+        .map((d) => {
+          const p = shift(from, d, s.az),
+            z = m.at(...p)
+          return { d, p, z, line: origin + slope * d }
+        })
+        .filter((r) => Number.isFinite(r.z))
+      const target = Math.max(
+        0,
+        rows.findIndex((r) => r.d === s.edge.distance)
+      )
+      return { kind: 'sun', from, selected, s, t, day, rows, target, inspector: '地形仰角最大處' }
+    },
     goal: '在地圖放置 A 或 B，找出早上 8 時在山影內、下午 1 時有陽光的位置。',
     help: '拖動觀察點或時間線，看看山影怎樣移動。按 08:00 和 13:00，比較同一點的日照。',
     key: names([
@@ -202,7 +227,7 @@ export function sunshine(m, site) {
         b('time-780', '13:00', { on: t === 780, icon: 'Sun' })
       const dates = [79, 171, 265, 355]
       const seasons = row(
-        ...['春', '夏', '秋', '冬'].map((item, i) => b('day-' + dates[i], item, { on: day === dates[i] })),
+        ...['春', '夏', '秋', '冬'].map((item, i) => b('day-' + dates[i], item, { on: day === dates[i] }))
       )
       return (
         player({ sun: true, t, max: sunWindow.end, playing, quick, cal: calendar[day] }) +
@@ -210,7 +235,7 @@ export function sunshine(m, site) {
         '<div class="spots">' +
         row(
           b('spot-0', '放置 A', { on: !selected, icon: 'MapPin' }),
-          b('spot-1', '放置 B', { on: !!selected, icon: 'MapPin' }),
+          b('spot-1', '放置 B', { on: !!selected, icon: 'MapPin' })
         ) +
         '</div>'
       )
@@ -219,6 +244,7 @@ export function sunshine(m, site) {
       days()
       const p = pts[selected],
         s = status(p, t),
+        decimals = sunPrecision(s),
         cal = calendar[day]
       seen.add(selected * 2000 + t)
       const morning = seen.has(selected * 2000 + 480)
@@ -248,9 +274,9 @@ export function sunshine(m, site) {
           `<div class="reading"><h3>${'AB'[selected]} 點觀察</h3>
         <span class="condition ${s.visible ? 'lit' : ''}">${symbol(s.alt <= 0 ? 'Moon' : s.visible ? 'Sun' : 'Mountain', 15)}${state}</span></div>` +
           metrics(
-            ['太陽高度角', s.alt.toFixed(1) + '°'],
-            ['太陽方位', s.az.toFixed(0) + '°'],
-            ['地形仰角', s.edge.angle.toFixed(1) + '°'],
+            ['太陽高度角', s.alt.toFixed(decimals) + '°'],
+            ['太陽方位', (Math.round(s.az) % 360) + '°'],
+            ['地形仰角', s.edge.angle.toFixed(decimals) + '°']
           ) +
           note(
             info ||
@@ -259,7 +285,7 @@ export function sunshine(m, site) {
                 '，13:00 ' +
                 (late.visible ? '有陽光' : '有山影') +
                 '。' +
-                next,
+                next
           ) +
           `<div class="daylight">
           <div class="reading"><h3>日照時間</h3><small>${time(sunWindow.start)} 至 ${time(sunWindow.end)} · 每格 ${sunWindow.step} 分鐘</small></div>
@@ -268,26 +294,29 @@ export function sunshine(m, site) {
         <p class="sunTimes" title="香港天文台日曆">${sky.map(([ic, label, n]) => '<span>' + symbol(ic, 16) + label + ' <b>' + time(n) + '</b></span>').join(' ')}</p>`,
       }
     },
-    paint(g, sliding, compact) {
-      const detail = sliding ? 1 : playing ? 2 : 3
-      const key = [day, t, detail].join(':')
-      if (!masks.has(key)) {
-        if (masks.size > 4) masks.delete(masks.keys().next().value)
-        masks.set(
-          key,
-          sunlightLayer(shadow(m, a.v, day, t, detail === 1 ? 280 : 504, detail === 1 ? 200 : 360, detail)),
-        )
+    paint(g, sliding, compact, layer) {
+      if (layer !== 'contours') {
+        const detail = sliding ? 1 : playing ? 2 : 3
+        const key = [day, t, detail].join(':')
+        if (!masks.has(key)) {
+          if (masks.size > 4) masks.delete(masks.keys().next().value)
+          masks.set(
+            key,
+            sunlightLayer(shadow(m, a.v, day, t, detail === 1 ? 280 : 504, detail === 1 ? 200 : 360, detail))
+          )
+        }
+        g.save()
+        g.imageSmoothingEnabled = true
+        g.drawImage(masks.get(key), 0, 0, W, H)
+        g.restore()
       }
-      g.save()
-      g.imageSmoothingEnabled = true
-      g.drawImage(masks.get(key), 0, 0, W, H)
-      g.restore()
+      if (layer === 'model') return
       a.names(g, pts, 4)
       const size = compact ? 1.22 : 1
       for (const i of [1 - selected, selected]) {
         const q = pos(pts[i]),
           s = status(pts[i], t)
-        if (s.alt > 0 && i === selected) sunRay(g, q, s.az, size)
+        if (s.alt > 0 && layer !== 'contours' && i === selected) sunRay(g, q, s.az, size)
         if (i === selected) ring(g, q, 31 * size, gold)
         pin(g, q, 'AB'[i], s.visible ? gold : '#153456', 22 * size)
       }
@@ -296,10 +325,51 @@ export function sunshine(m, site) {
       stamp(g, time(t), calendar[day].date.replaceAll('-', ' / '), compact)
     },
     limit:
-      '香港天文台 2027 年日出、日中天、日落表。以北緯 22.3° 估算太陽方向，按 6 公里內地形估計直射日照，未計雲、樹木及樓宇。沿陽光方向每 15 米取樣。地圖用插值顯示山影過渡，A、B 兩點按實際選取的座標另行計算。',
+      '香港天文台 2027 年日出、日中天、日落表。以北緯 22.3° 估算太陽方向，按 6 公里內地形估計直射日照，未計雲、樹木及樓宇。A、B 兩點逐格檢查山脊和格內的最大仰角。地圖用插值估計山影邊界，接近邊界時以選點讀數為準。日照時間按每十分鐘中點估算。',
   }
 }
 
+// Choose two identifiable samples on opposite sides of a high point.
+// Verify their endpoints using the original D8 model, not the ink on the map.
+export function dividePair(m, tree, view) {
+  let pair = null,
+    rank = -Infinity
+  const radius = Math.max(4, Math.round((view.w * 0.084) / STEP))
+  const inside = (p) => view.uv(p).every((v) => v > 0.12 && v < 0.88)
+  const stride = Math.max(1, Math.floor(tree.cells.length / 4500))
+  for (let j = 0; j < tree.cells.length; j += stride) {
+    const a = tree.cells[j],
+      pa = xy(a)
+    if (!inside(pa) || tree.count[tree.index(a)] > tree.cells.length * 0.5) continue
+    let advance = a
+    for (let k = 0; k < 6 && land(m.f[advance]); k++) advance += delta[m.f[advance] & 7]
+    if (!land(m.f[advance])) continue
+    for (const d of delta) {
+      const u = a + d * radius,
+        b = u + d * radius
+      if (tree.index(b) >= 0 || !land(m.f[u]) || !land(m.f[b])) continue
+      const pb = xy(b)
+      if (!inside(pb)) continue
+      const rise = m.z[u] - Math.max(m.z[a], m.z[b])
+      const score = Math.min(rise, 130) - 0.018 * Math.abs(m.z[a] - m.z[b])
+      if (score <= rank) continue
+      let dry = true
+      for (let k = a + d; k !== b; k += d)
+        if (!land(m.f[k])) {
+          dry = false
+          break
+        }
+      if (!dry) continue
+      rank = score
+      pair = { a, b, u, rise }
+    }
+  }
+  if (!pair) return null
+  const { a, b, u } = pair
+  const first = xy(a)[0] < xy(b)[0] || (xy(a)[0] === xy(b)[0] && xy(a)[1] > xy(b)[1])
+  const points = (first ? [a, b] : [b, a]).map((i) => trace(m, i))
+  return { points, correct: first ? 0 : 1, saddle: xy(u), ridge: m.z[u], rise: pair.rise }
+}
 export function rainstorm(m, index) {
   const catchment = union(m, index),
     { tree, roots, lake } = catchment
@@ -344,7 +414,33 @@ export function rainstorm(m, index) {
     }
     courses.push(cells.reverse().map((i) => pos(xy(i))))
   }
-  let probe = null
+  const longest = trace(
+    m,
+    tree.cells[travelled.metres.reduce((best, d, i) => (d > travelled.metres[best] ? i : best), 0)]
+  )
+  let duo,
+    probe = null,
+    boundary = null,
+    divide = false
+  function edgePath() {
+    if (boundary) return boundary
+    const path = new Path2D(),
+      px = (STEP * W) / a.v.w / 2
+    // Only edges shared by two land cells are candidates for a divide.
+    // The waterline of the reservoir itself is not a watershed.
+    for (const cell of tree.cells) {
+      const [x, y] = pos(xy(cell))
+      for (let i = 0; i < 8; i += 2) {
+        const j = cell + delta[i]
+        if (tree.index(j) >= 0 || !land(m.f[j])) continue
+        const dx = [1, 0, -1, 0][i / 2],
+          dy = [0, 1, 0, -1][i / 2]
+        path.moveTo(x + px * (dx - dy), y + px * (dy + dx))
+        path.lineTo(x + px * (dx + dy), y + px * (dy - dx))
+      }
+    }
+    return (boundary = path)
+  }
   function compute() {
     before = storm(travelled.hist, rate, minutes, c / 100, 0)
     after = storm(travelled.hist, rate, minutes, c / 100, retain / 100)
@@ -378,6 +474,37 @@ export function rainstorm(m, index) {
   }
   return {
     a,
+    pairStudy: () => (duo ??= dividePair(m, tree, a.v)),
+    evidence() {
+      const path = probe || longest,
+        rows = path.cells.map((i, j) => ({ d: path.ds[j], z: m.z[i], p: xy(i) }))
+      return {
+        kind: 'water',
+        rows,
+        path,
+        probe,
+        lake,
+        before,
+        after,
+        t,
+        c,
+        retain,
+        rate,
+        minutes,
+        target: Math.floor(rows.length / 2),
+        inspector: '水路中段',
+      }
+    },
+    markers: () =>
+      probe
+        ? [
+            [xy(probe.start), 'P', ink],
+            [xy(probe.end), '入', '#036993'],
+          ]
+        : [],
+    get divide() {
+      return divide
+    },
     goal: '用天文台的暴雨紀錄，以最少的截留量把流量峰值降低至少 25%。',
     help: '按集水區追蹤一格的水路。黃色表示該處的雨水正抵達水塘。',
     key: names([
@@ -388,7 +515,7 @@ export function rainstorm(m, index) {
     move(p) {
       const i = id(...p)
       if (tree.index(i) < 0) {
-        info = '這一格沒有直接流入此水塘。請按青色或黃色範圍。'
+        info = '這一格沒有直接流入此水塘。可對照集水區界再選點。'
         probe = null
         return
       }
@@ -396,6 +523,11 @@ export function rainstorm(m, index) {
       info = '選定水路長 ' + n(probe.len) + ' 米，約 ' + Math.floor(probe.len / 60) + ' 分鐘後開始抵達。'
     },
     act(k, v) {
+      if (k === 'divide') divide = !divide
+      if (k === 'longest') {
+        probe = longest
+        info = '顯示模型中到這個水塘最長的水路，共 ' + n(probe.len) + ' 米。'
+      }
       if (k === 'custom' || ['rate', 'minutes', 'coef'].includes(k)) custom = true
       if (k === 'event') {
         custom = false
@@ -448,7 +580,7 @@ export function rainstorm(m, index) {
       '<div class="rainChoice">' +
       row(
         b('event', '天文台 158.1 mm', { on: !custom, icon: 'CloudRain' }),
-        b('custom', '自訂雨勢', { on: custom, icon: 'SlidersHorizontal' }),
+        b('custom', '自訂雨勢', { on: custom, icon: 'SlidersHorizontal' })
       ) +
       '</div>' +
       '<div class="rainSettings" ' +
@@ -461,19 +593,21 @@ export function rainstorm(m, index) {
     result() {
       const sample = rate === 158.1 && minutes === 60 && c === 70
       return {
-        success: sample && after.peak <= before.peak * 0.75 + 1e-9,
+        success: sample && retain === 25 && after.peak <= before.peak * 0.75 + 1e-9,
         html:
           chart() +
           metrics(
             ['集水區面積', (after.area / 1e6).toFixed(2) + ' km²'],
             ['總徑流', n(after.runoff) + ' m³'],
-            ['當刻流量', after.bins[t].toFixed(1) + ' m³/s'],
+            ['當刻流量', after.bins[t].toFixed(1) + ' m³/s']
           ) +
           note(
             info ||
               (!sample
                 ? '自訂情境。按「天文台 158.1 mm」復原題目設定。'
-                : lake.name + '在第 ' + after.index + ' 分鐘首次達峰值，共截留 ' + n(after.held) + ' m³。'),
+                : retain > 25
+                  ? '已減少超過四分之一。試把截留量逐步調低，找出剛好達標的最小值。'
+                  : lake.name + '在第 ' + after.index + ' 分鐘首次達峰值，共截留 ' + n(after.held) + ' m³。')
           ) +
           small(
             (sample
@@ -481,11 +615,36 @@ export function rainstorm(m, index) {
               : '第 ' + after.index + ' 分鐘首次達峰值，共截留 ' + n(after.held) + ' m³。') +
               (info && sample
                 ? '峰值出現在第 ' + after.index + ' 分鐘，截留量為 ' + n(after.held) + ' m³。'
-                : ''),
+                : '')
           ),
       }
     },
-    paint(g) {
+    paint(g, sliding, compact, layer, study) {
+      if (layer === 'contours') {
+        if (divide) {
+          const border = edgePath()
+          g.save()
+          g.lineJoin = 'round'
+          g.strokeStyle = '#fffaf0'
+          g.lineWidth = 5
+          g.stroke(border)
+          g.strokeStyle = '#b63734'
+          g.lineWidth = 2.7
+          g.stroke(border)
+          g.restore()
+        }
+        for (const pts of courses) line(g, pts, '#187ab3', 2.6)
+        if (probe && !study) {
+          traceLine(
+            g,
+            probe.cells.map((i) => pos(xy(i))),
+            gold,
+            5
+          )
+          pin(g, pos(xy(probe.start)), 'P', ink)
+        }
+        return
+      }
       const px = (STEP / a.v.w) * W
       const [x, y] = pos(tl)
       if (!overlay) {
@@ -515,16 +674,16 @@ export function rainstorm(m, index) {
           line(g, pts.slice(Math.max(0, stop - 4), stop + 1), '#fffde8', 4)
         }
       }
-      if (probe) {
+      if (probe && !study) {
         traceLine(
           g,
           probe.cells.map((i) => pos(xy(i))),
           'white',
-          5,
+          5
         )
-        pin(g, pos(xy(probe.start)), 'P', ink)
+        if (layer !== 'model') pin(g, pos(xy(probe.start)), 'P', ink)
       }
-      if (t < minutes) {
+      if (t < minutes && layer !== 'model') {
         g.strokeStyle = '#ffffff99'
         g.lineWidth = 1.8
         g.beginPath()

@@ -171,7 +171,7 @@ function main() {
     tools: btn('locate', '找地點', 'Search', 'placeBtn') + btn('out', '匯出', 'Download', 'primary'),
     body: `<div class="frame geography">
   <div class="spread mapTitle">
-   <div class="line"><button data-do="locate" class="flat" id="location" aria-label="轉地區"></button><span class="fine" id="challenge"></span></div>
+   <div class="line"><button data-do="locate" class="flat" id="location" aria-description="轉地區"></button><span class="fine" id="challenge"></span></div>
    <div class="line arrows">${btn('undo', '復原', 'Undo2', 'sq flat') + btn('redo', '重做', 'Redo2', 'sq flat') + btn('levels', '高度及等高線', 'Settings2', 'sq flat')}</div>
   </div>
   <div class="geoDesk">
@@ -941,6 +941,13 @@ function wire() {
     read: () =>
       openWork((v) => {
         ensure(validStudy(v))
+        // The height controls, threshold search and lesson codes all use
+        // tenths of a metre. Finer imported settings could change the
+        // verdict without changing either displayed height.
+        ensure(
+          [v.eyeA, v.eyeB].every((h) => h === round(h)),
+          '練習檔的離地高度只支援 0.1 米的倍數。請檢查 A、B 兩點，原有練習已保留。',
+        )
         const scope = windowAt(...v.center, v.width)
         ensure(inside(scope, v.a) && inside(scope, v.b), '剖面兩端必須位於圖內。')
         resetStudy(v, true)

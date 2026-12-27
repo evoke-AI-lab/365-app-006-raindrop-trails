@@ -5,7 +5,8 @@ import { WEST, SOUTH, STEP, profile } from '../../first-five/src/elevation.js'
 export const CLEAR = 255,
   HIDDEN = 110,
   NO_SAMPLE = 0
-const eps = 1e-6
+export const visibilityEpsilon = 1e-6
+const eps = visibilityEpsilon
 function nextEdge(position, origin, delta) {
   if (!delta) return Infinity
   const i = (position - origin) / STEP

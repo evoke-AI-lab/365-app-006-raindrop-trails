@@ -11,7 +11,7 @@ const ridge = { id: '006', view: 'main' }
 const rain = { id: '006', view: 'rain' }
 
 describe('Hong Kong Terrain Lab', () => {
-  it('keeps both activities in the registered Day 6 app', () => {
+  it('keeps both activities in the registered terrain app', () => {
     expect(product.slug).toBe('raindrop-trails')
     expect(product.repoUrl).toBe('https://github.com/evoke-AI-lab/365-app-006-raindrop-trails')
     expect(product.name.en).toBe('Hong Kong Terrain Lab')
@@ -42,6 +42,18 @@ describe('Hong Kong Terrain Lab', () => {
     }
   })
 
+  it('rejects malformed classroom cards and distinguishes them from saved maps', () => {
+    const sample = JSON.parse(card(ridge, answers))
+    for (const bad of [
+      'not json', '[]', '{}', 'null', JSON.stringify({ app: 'ridge', version: 1, state: {} }),
+      ...[{ view: 'rain' }, { id: '008' }, { version: 2 }, { answers: [] },
+        { answers: [' ', '', ''] }, { answers: ['a', 'b', 2] },
+        { answers: ['a', 'b', 'x'.repeat(241)] }, { extra: 'ignore' }]
+        .map((values) => JSON.stringify({ ...sample, ...values })),
+    ]) expect(() => readCard(ridge, bad)).toThrow()
+    expect(readCard(ridge, JSON.stringify(sample))).toEqual(answers)
+  })
+
   it('provides the eight investigations and seven-stop challenge in the built lesson', () => {
     const code = readFileSync('public/work/main.js', 'utf8')
     for (const label of [
@@ -49,4 +61,18 @@ describe('Hong Kong Terrain Lab', () => {
       '海岸線變遷', '地形尋寶', '穿山隧道工程師', '山峰偵探', '七站挑戰', '水塘調度員',
     ]) expect(code).toContain(label)
   })
+})
+
+it('serves compact full-dimension harbour sheets on demand from the registered app', async () => {
+  const assets = readFileSync('public/work/main.js','utf8')
+  const sharp = (await import('sharp')).default
+  for (const year of [1892,1947,1963,1970]) {
+    const original = await sharp('lesson/week-three/data/harbour/'+year+'.webp').metadata()
+    const path = 'resources/map-'+year+(year === 1892 ? '.webp' : '.avif')
+    const file = readFileSync('public/work/'+path)
+    expect(file.length).toBeLessThan(1_000_000)
+    const current = await sharp(file).metadata()
+    expect([current.width,current.height]).toEqual([original.width,original.height])
+    expect(assets).toContain(path)
+  }
 })

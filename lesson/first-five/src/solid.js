@@ -8,6 +8,28 @@ export function parseStack(rows) {
 export const same = (a, b) => a.length === b.length && a.every((z, i) => z === b[i])
 export const validStack = (h, n) =>
   Array.isArray(h) && h.length === n * n && h.every((v) => Number.isInteger(v) && v >= 0 && v <= LIMIT)
+
+// A1 is always the front-left cell. Only the row stride changes, even when
+// the camera is looking at the board from another side. Never crop a stack.
+export function resizeStack(h, n) {
+  if (!Number.isInteger(n) || n < 2 || n > 5) return null
+  const old = Math.sqrt(h.length)
+  const next = Array(n * n).fill(0)
+  for (let i = 0; i < h.length; i++) {
+    if (!h[i]) continue
+    const x = i % old, y = Math.floor(i / old)
+    if (x >= n || y >= n) return null
+    next[y * n + x] = h[i]
+  }
+  return next
+}
+export function resizeTarget(t, n) {
+  if (t.n === n) return t
+  const top = resizeStack(t.top, n)
+  if (!top) return null
+  const fit = (line) => Array.from({ length: n }, (_, i) => line[i] ?? 0)
+  return { n, front: fit(t.front), right: fit(t.right), top }
+}
 export function views(h) {
   const n = Math.sqrt(h.length)
   if (!Number.isInteger(n) || n < 2 || n > 5 || !validStack(h, n)) throw Error('積木高度不正確')

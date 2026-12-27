@@ -8,8 +8,9 @@ import { unzlibSync, strFromU8 } from 'fflate'
 import { field, dist, clamp } from './engine.js'
 import { canvas, relief, traceLine, label, pin, W, H, ink, coral, gold } from './atlas.js'
 import { b, row, note, small, metrics, range, select, seg, names, lengthLabel } from './widgets.js'
+import { shoreTasks, shoreScore, shoreYears } from './shore.js'
 const frames = [...geo, { west: 834840, north: 820240, spanX: 3360, spanY: 3360 }],
-  years = ['1892', '1947', '1963', '1970', '現代示意']
+  years = shoreYears
 const urls = [old0, old1, old2, old3],
   ready = [],
   imgs = []
@@ -99,16 +100,17 @@ export function coastCover(g, m) {
         [w / 2, h],
       ],
       'white',
-      4,
+      4
     )
     pin(g, [w / 2, h / 2], '↔', ink, 26)
   }
   img.src = old1
 }
-const kinds = ['水面', '工程', '陸地', '待查']
 export function coast(m, idx, repaint) {
-  const current = sites[idx]
-  let left = 1,
+  const current = sites[idx],
+    task = shoreTasks[idx],
+    kinds = task.kinds
+  let left = task.indices[0],
     right = 4,
     split = 50,
     span = 1500,
@@ -116,8 +118,9 @@ export function coast(m, idx, repaint) {
     mode = 0,
     marks = [],
     book = {},
-    checked = false
-  let a
+    checked = false,
+    lens = 'relief'
+  let a, exerciseSettings
   function focus(p) {
     const x = clamp(p[0], 834840 + span / 2, 838200 - span / 2)
     const y = clamp(p[1], 816880 + span / 2.8, 820240 - span / 2.8)
@@ -144,25 +147,86 @@ export function coast(m, idx, repaint) {
     else label(g, ready[i] === 'error' ? '圖幅暫時無法開啟' : '正在開啟圖幅…', (l + r) / 2, H / 2, 20)
     g.restore()
   }
-  const guide =
-    idx === 0
-      ? '先找香港體育館現址。記下 1947 及 1963 年的判讀，再核對兩張舊圖。'
-      : '對照同一位置，在兩個不同年份各記下一項判讀，再看圖例提示。'
+  const guide = '對照' + task.label + ' 年。切換左圖，判讀紅圈附近的地圖標記。'
   return {
     get a() {
       return a
     },
     goal: guide,
+    evidence: () => ({
+      kind: 'historic',
+      left: years[left],
+      right: years[right],
+      marks,
+      point,
+      book: { ...book },
+      site: current,
+      idx,
+    }),
+    paperPair(g) {
+      // Keep both crops centred on the pin and use the full 945 m width
+      // for place names that would be split by a side-by-side comparison.
+      const saved = { span, lens, a, marks }
+      try {
+        span = 945
+        marks = []
+        focus(point)
+        for (const i of [0, 1]) {
+          const y = (i * H) / 2
+          g.save()
+          g.beginPath()
+          g.rect(0, y, W, H / 2)
+          g.clip()
+          g.translate(0, y - H / 4)
+          lens = i ? 'right' : 'left'
+          this.paint(g, false, false)
+          g.restore()
+          label(g, years[i ? right : left], 77, y + 39, 22)
+        }
+        traceLine(
+          g,
+          [
+            [0, H / 2],
+            [W, H / 2],
+          ],
+          'white',
+          4
+        )
+      } finally {
+        ;({ span, lens, a, marks } = saved)
+      }
+    },
+    practicePair(on) {
+      if (on) {
+        exerciseSettings = { left, right, mode, span, a, marks, split }
+        marks = []
+        if (idx === 0 && left === 1 && right === 4) right = 2
+        mode = 2
+        focus(point)
+      } else if (exerciseSettings) {
+        ;({ left, right, mode, span, a, marks, split } = exerciseSettings)
+        exerciseSettings = null
+      }
+    },
+    setLens(name) {
+      lens = name
+    },
+    get pair() {
+      return lens === 'pair'
+    },
+    localX(x) {
+      return lens === 'pair' ? x + (x < W / 2 ? W / 4 : -W / 4) : x
+    },
     help: '拖動分界線比較兩圖。「量距」可選兩點，「移圖」可拖動地圖。以左圖年份記錄判讀。',
     key: names([
       ['固定觀察點', coral],
       ['手動量距', gold],
     ]),
     coast: true,
-    ready: () => imgs[left] && imgs[right],
+    ready: () => (lens === 'right' || imgs[left]) && (lens === 'left' || imgs[right]),
     points: () => [point, ...marks],
-    handles: () => (mode === 0 ? [a.v.at(split / 100, 0.5)] : []),
-    canPan: () => mode === 2,
+    handles: () => (mode === 0 && lens === 'relief' ? [a.v.at(split / 100, 0.5)] : []),
+    canPan: () => mode === 2 || (mode === 0 && lens !== 'relief'),
     pan(from, to) {
       focus([a.v.x + from[0] - to[0], a.v.y + from[1] - to[1]])
     },
@@ -174,7 +238,7 @@ export function coast(m, idx, repaint) {
       if (mode === 1) {
         if (marks.length === 2) marks = []
         marks.push(p)
-      } else if (mode === 2) focus(p)
+      } else if (mode === 2 || lens !== 'relief') focus(p)
       else split = clamp(Math.round(a.v.uv(p)[0] * 100), 0, 100)
     },
     act(k, v) {
@@ -209,50 +273,117 @@ export function coast(m, idx, repaint) {
       select('left', '左圖 · 取證', left, years.slice(0, 4)) +
       select('right', '右圖 · 比較', right, years) +
       '</div>' +
-      range('split', '左圖佔比', split, 0, 100, 1, '%') +
+      (lens === 'relief'
+        ? range('split', '左圖佔比', split, 0, 100, 1, '%')
+        : small(
+            lens === 'pair'
+              ? '兩邊比例相同，移圖或量距會同步顯示。'
+              : lens === 'right'
+                ? '正在查看比較圖。轉回左圖才可記錄判讀。'
+                : '全幅顯示左圖，可移到紅圈判讀。'
+          )) +
       seg('zoom', ['全幅', '街區', '近看', '放大', '細節'], [3300, 2200, 1500, 850, 460].indexOf(span)) +
       row(
         ...['分界線', '量距', '移圖'].map((t, i) =>
-          b('mode-' + i, t, { icon: ['ArrowLeftRight', 'Ruler', 'Hand'][i], on: mode === i }),
+          lens !== 'relief' && i === 0
+            ? ''
+            : b('mode-' + i, t, {
+                icon: ['ArrowLeftRight', 'Ruler', 'Hand'][i],
+                on: (mode === 0 && lens !== 'relief' ? 2 : mode) === i,
+              })
         ),
-        b('center', '回圖釘', { icon: 'LocateFixed' }),
+        b('center', '回圖釘', { icon: 'LocateFixed' })
       ) +
       '<div class="reading"><h3>' +
       years[left] +
       ' 年的圖釘位置</h3><small>已判讀 ' +
       Object.keys(book).length +
       ' / 4</small></div>' +
-      seg('read', kinds, book[left]) +
-      row(b('check', '查看證據提示', { hot: true, off: Object.keys(book).length < 2 })),
+      (lens === 'right' ? row(b('lens-left', '轉至左圖判讀')) : seg('read', kinds, book[left])) +
+      row(
+        ...task.indices.filter((i) => i !== left).map((i) => b('left-' + i, '讀 ' + years[i] + ' 年')),
+        b('check', '核對圖證', { hot: true, off: shoreScore(idx, book).missing.length > 0 })
+      ),
     result() {
       const logged = Object.keys(book),
-        enough = logged.length >= 2,
-        defaultRight = book[1] === 0 && book[2] === 1
+        mark = shoreScore(idx, book)
+      const remind = mark.missing.length
+        ? '請在左圖記錄 ' + mark.missing.map((i) => years[i]).join(' 和 ') + ' 年。'
+        : '已記下指定年份，按「核對圖證」檢查。'
+      const advice = mark.uncertain
+        ? '兩次都選了待查。先找一幅有清楚標記的圖。'
+        : mark.revise.length
+          ? '再讀 ' + mark.revise.map((i) => years[i]).join(' 和 ') + ' 年的圖。'
+          : ''
       return {
-        success: checked && enough && (idx !== 0 || defaultRight),
+        success: checked && mark.ok,
         html:
           metrics(
             ['已記錄', logged.length + ' 幅'],
-            ['兩點距離', marks.length === 2 ? lengthLabel(dist(...marks)) : marks.length ? '再選一點' : '—'],
+            ['兩點距離', marks.length === 2 ? lengthLabel(dist(...marks)) : marks.length ? '再選一點' : '—']
           ) +
           small(
             logged.map((i) => years[i] + '　' + kinds[book[i]]).join('　／　') ||
-              '先把分界線移到圖釘右邊，讀取左圖。',
+              '紅圈表示觀察範圍，縮放可以看清街道和邊界。'
           ) +
           note(
-            checked
-              ? (idx === 0 && !defaultRight ? '再看 1947 和 1963。圖上有沒有顯示工程字樣？ ' : '') +
-                  current.read[0]
-              : current.clue[0],
+            checked && mark.ok
+              ? '兩幅圖的證據吻合。' + current.read[0]
+              : (checked ? advice : remind) + task.hint
           ) +
-          small(
-            idx === 0
-              ? '先記下 1947 年的狀態，再把左圖轉為 1963 年。'
-              : '完成兩次判讀即可達標，請跟同學比較證據。',
-          ),
+          small('只按指定兩年核對。圖框外的空白或難以辨認的岸線，可以選「待查」。'),
       }
     },
-    paint(g) {
+    paint(g, sliding, compact) {
+      const symbols = (start = 0, end = W, warn = true) => {
+        const p = a.pos(point)
+        if (p[0] >= start && p[0] <= end && p[1] >= 0 && p[1] <= H) {
+          g.save()
+          g.beginPath()
+          g.arc(...p, (60 * W) / span, 0, Math.PI * 2)
+          g.lineWidth = 5
+          g.strokeStyle = 'white'
+          g.stroke()
+          g.lineWidth = 2.6
+          g.strokeStyle = coral
+          g.stroke()
+          g.restore()
+          pin(g, p, '', coral, 6)
+        } else if (warn) label(g, '圖釘在畫面外 · 按回圖釘', W / 2, H - 54)
+        if (marks.length === 2) traceLine(g, marks.map(a.pos), gold, 5)
+        marks.forEach((p, k) => pin(g, a.pos(p), 'AB'[k], ink, 16))
+      }
+      const size = compact ? 28 : 22
+      if (lens === 'pair') {
+        const w = W / 2
+        for (const i of [0, 1]) {
+          g.save()
+          g.beginPath()
+          g.rect(w * i, 0, w, H)
+          g.clip()
+          g.translate(i ? w / 2 : -w / 2, 0)
+          draw(g, i ? right : left, W / 4, (W * 3) / 4)
+          symbols(W / 4, (3 * W) / 4, !i)
+          label(g, years[i ? right : left], W / 4 + (compact ? 100 : 79), 41, size)
+          g.restore()
+        }
+        traceLine(
+          g,
+          [
+            [w, 0],
+            [w, H],
+          ],
+          '#ffffff',
+          5
+        )
+        return
+      }
+      if (lens === 'left' || lens === 'right') {
+        draw(g, lens === 'left' ? left : right, 0, W)
+        symbols()
+        label(g, years[lens === 'left' ? left : right], compact ? 110 : 82, 41, size)
+        return
+      }
       const x = Math.round((split * W) / 100)
       draw(g, left, 0, x)
       draw(g, right, x, W)
@@ -263,25 +394,10 @@ export function coast(m, idx, repaint) {
           [x, H],
         ],
         'white',
-        4,
+        4
       )
       if (mode === 0 && x >= 18 && x <= W - 18) pin(g, [x, 106], '↔', ink, 26)
-      const p = a.pos(point)
-      if (p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H) {
-        g.save()
-        g.beginPath()
-        g.arc(...p, (60 * W) / span, 0, Math.PI * 2)
-        g.lineWidth = 5
-        g.strokeStyle = 'white'
-        g.stroke()
-        g.lineWidth = 2.6
-        g.strokeStyle = coral
-        g.stroke()
-        g.restore()
-        pin(g, p, '', coral, 6)
-      } else label(g, '圖釘在畫面外 · 按回圖釘', W / 2, H - 54)
-      if (marks.length === 2) traceLine(g, marks.map(a.pos), gold, 5)
-      marks.forEach((p, k) => pin(g, a.pos(p), 'AB'[k], ink, 16))
+      symbols()
       if (x > 90) label(g, years[left], 71, 40, 23)
       if (x < W - 142) label(g, years[right], W - 165, 40, 23)
     },

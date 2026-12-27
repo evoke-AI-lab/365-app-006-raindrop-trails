@@ -1,0 +1,554 @@
+/* Keep the views by the map, even while the experiment panel scrolls. */
+.viewstrip,
+.lenses,
+.viewAction,
+.viewstrip button {
+  display: flex;
+  align-items: center;
+}
+.viewstrip {
+  background: white;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 15px 0 11px;
+  min-height: 49px;
+  border-bottom: 1px solid var(--line);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+.lenses {
+  gap: 4px;
+  align-self: stretch;
+}
+.viewstrip button {
+  color: #45605e;
+  border: none;
+  background: transparent;
+  white-space: nowrap;
+  justify-content: center;
+  padding: 0 15px;
+  min-height: 38px;
+  box-shadow: none;
+  gap: 7px;
+  border-radius: 0;
+  font-size: 14px;
+}
+.viewstrip .lenses button {
+  align-self: stretch;
+  position: relative;
+}
+.viewstrip .lenses button[aria-pressed='true'] {
+  color: #00604f;
+  font-weight: 740;
+  background: linear-gradient(transparent 15%, #e5f6ee);
+}
+.lenses button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 8px;
+  right: 8px;
+  background: #00745e;
+  height: 3px;
+  border-radius: 3px 3px 0 0;
+}
+.viewAction button {
+  font-size: 13px;
+  min-height: 34px;
+  border-radius: 9px;
+  background: #f4f8f5;
+  color: var(--teal);
+  padding: 5px 10px;
+  gap: 5px;
+}
+.viewAction button[aria-pressed='true'] {
+  background: #dff2e9;
+  color: #005a48;
+}
+.viewAction span {
+  font-size: 13px;
+  font-weight: 540;
+  color: var(--dim);
+}
+.tool .board .guide {
+  display: none;
+}
+.board .map {
+  border-radius: 0;
+}
+.T08 .map .shot {
+  border-radius: 0;
+}
+.tool .board .mapTools[hidden] {
+  display: none;
+}
+.tool .mapTools .word {
+  color: #005f53;
+  background: #eaf5ef;
+  border-radius: 8px;
+  padding-inline: 10px;
+  width: auto;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.board[data-lens='section'] .scene {
+  cursor: ew-resize;
+}
+.board[data-lens='section'] .mapbar,
+.board[data-lens='model'] .mapbar {
+  border-top: 1px solid var(--line);
+}
+.receiver {
+  padding: 12px 14px;
+  display: grid;
+  gap: 6px;
+  background: #fff7e3;
+  border-radius: 12px;
+  color: #653e17;
+}
+.receiver .reading b {
+  font-size: 16px;
+  color: #78400c;
+}
+.receiver .sub {
+  color: #62481a;
+}
+.receiver + .coverage {
+  margin-top: 0;
+}
+@media (hover: hover) {
+  .lenses button:hover {
+    color: var(--teal);
+    background: #f0f7f2;
+  }
+  .viewAction button:hover,
+  .mapTools button.word:hover {
+    background: #dcf0e8;
+  }
+}
+@media (min-width: 869px) and (max-height: 850px) {
+  .viewstrip {
+    min-height: 43px;
+  }
+  .viewstrip button {
+    min-height: 34px;
+  }
+}
+@media (max-width: 1250px), (max-height: 765px) {
+  .viewstrip {
+    padding: 0 11px 0 7px;
+  }
+  .viewstrip button {
+    padding-inline: 11px;
+    gap: 5px;
+  }
+  .viewAction span {
+    font-size: 12px;
+  }
+  .lenses {
+    gap: 0;
+  }
+}
+@media (max-width: 1085px), (max-height: 735px) {
+  .viewAction span {
+    display: none;
+  }
+  .viewstrip button {
+    font-size: 13px;
+    padding-inline: 10px;
+  }
+  .viewstrip .viewAction button {
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 980px), (max-height: 665px) {
+  .viewstrip {
+    min-height: 43px;
+    gap: 4px;
+    padding-inline: 6px;
+  }
+  .viewstrip button {
+    padding-inline: 9px;
+  }
+  .viewstrip button svg {
+    width: 15px;
+    height: 15px;
+  }
+  .viewAction button svg {
+    display: none;
+  }
+}
+@media (max-width: 868px) {
+  .viewstrip {
+    min-height: 46px;
+    position: relative;
+    isolation: isolate;
+  }
+  .viewstrip button {
+    min-height: 40px;
+  }
+  .tool:not(.T08) .panel :where(button, input, select, .plot, textarea) {
+    scroll-margin-top: calc(min(100vw - 2 * var(--gutter), 680px) * 0.7143 + 114px);
+  }
+}
+@media (max-width: 535px), (max-width: 976px) and (min-width: 869px), (max-height: 492px) {
+  .viewstrip {
+    padding: 0 7px;
+    gap: 3px;
+  }
+  .viewstrip button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .viewstrip .viewAction button {
+    min-height: 35px;
+    padding-inline: 7px;
+  }
+  .viewstrip button svg {
+    display: none;
+  }
+  .T05 .viewstrip .lenses,
+  .T08 .viewstrip .lenses,
+  .T06 .viewstrip .lenses {
+    flex: 1;
+  }
+  .T05 .viewstrip .lenses button,
+  .T08 .viewstrip .lenses button,
+  .T06 .viewstrip .lenses button {
+    flex: 1;
+  }
+  .tool .mapTools .word {
+    font-size: 12px;
+    padding-inline: 8px;
+  }
+  .board[data-lens='model'] .legend {
+    gap: 4px 8px;
+  }
+}
+@media (max-width: 414px) {
+  .viewstrip button {
+    font-size: 13px;
+    padding-inline: 9px;
+  }
+  .viewstrip {
+    padding-inline: 5px;
+  }
+  .lenses button[aria-pressed='true']:after {
+    left: 5px;
+    right: 5px;
+  }
+  .tool .mapTools .word {
+    padding-inline: 6px;
+  }
+  .tool .mapTools.slicer,
+  .tool .mapTools.rotator {
+    gap: 0;
+  }
+  .board[data-lens='model'] .legend {
+    gap: 3px 6px;
+  }
+}
+@media (max-width: 374px) {
+  .viewstrip button,
+  .viewstrip .viewAction button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+  .viewstrip {
+    padding-inline: 4px;
+    min-height: 43px;
+  }
+  .tool .mapTools .word {
+    font-size: 12px;
+  }
+}
+@media (max-width: 344px) {
+  .viewstrip button,
+  .viewstrip .viewAction button {
+    padding-inline: 5px;
+  }
+  .tool .mapbar .mapTools.rotator button:not(.word) {
+    width: 30px;
+  }
+}
+@media (max-width: 868px) and (max-height: 475px) and (orientation: landscape) {
+  .viewstrip {
+    min-height: 40px;
+  }
+  .viewstrip button {
+    min-height: 36px;
+  }
+  .viewstrip .lenses {
+    flex: 1;
+  }
+  .viewstrip .lenses button {
+    flex: 1;
+  }
+}
+.viewAction {
+  margin-left: auto;
+}
+.viewstrip .expandView {
+  padding-inline: 0;
+  width: 34px;
+  min-width: 32px;
+  min-height: 34px;
+  color: #34554f;
+  background: #f4f8f5;
+  border-radius: 9px;
+}
+.viewstrip .expandView svg {
+  display: block;
+}
+.viewstrip .expandView[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--teal);
+}
+.viewstrip .expandView:hover {
+  background: #daeae4;
+}
+.wrap.tool.expanded {
+  height: 100dvh;
+  max-height: 100dvh;
+  min-height: 100dvh;
+  display: block;
+  padding: 0;
+  overflow: hidden;
+  background: #e7f0ec;
+}
+.wrap.expanded header,
+.wrap.expanded .focus,
+.wrap.expanded .panel {
+  display: none;
+}
+.wrap.expanded #body {
+  height: 100dvh;
+  display: grid;
+  place-items: center;
+  max-width: none;
+  margin: 0;
+  width: 100%;
+  padding: 0;
+  overflow: auto;
+}
+.wrap.expanded .layout {
+  --proportion: 1.4;
+  display: block;
+  max-width: none;
+  width: min(100vw - 14px, (100dvh - 120px) * var(--proportion));
+  min-width: min(310px, 100vw - 6px);
+}
+.expanded.T08 .layout {
+  --proportion: 0.903;
+}
+.expanded .layout .board {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  background: white;
+  box-shadow: var(--shadow);
+}
+.expanded .layout .map {
+  display: block;
+}
+.expanded .layout .map .shot {
+  position: static;
+}
+.expanded .board .mapbar {
+  min-height: 48px;
+}
+@media (max-width: 555px), (max-height: 540px) {
+  .viewstrip .expandView {
+    min-width: 31px;
+    width: 31px;
+  }
+  .viewstrip,
+  .expanded .viewstrip {
+    padding-inline: 5px;
+    gap: 4px;
+  }
+  .viewstrip .viewAction button {
+    padding-inline: 6px;
+  }
+  .viewstrip .lenses button {
+    padding-inline: 8px;
+  }
+  .T02 .viewstrip button,
+  .T03 .viewstrip button,
+  .T04 .viewstrip button {
+    padding-inline: 7px;
+  }
+  .T05 .viewstrip .lenses,
+  .T06 .viewstrip .lenses,
+  .T08 .viewstrip .lenses {
+    flex: 1;
+  }
+  .wrap.expanded .layout {
+    width: min(100vw - 6px, (100dvh - 105px) * var(--proportion));
+  }
+}
+@media (max-width: 387px) {
+  .viewstrip .lenses button,
+  .viewstrip .viewAction button {
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+}
+@media (max-width: 354px) {
+  .viewstrip .lenses button {
+    padding-inline: 5px;
+  }
+  .viewstrip .viewAction button {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+  .viewstrip .expandView {
+    width: 29px;
+    min-width: 29px;
+  }
+  .viewstrip {
+    gap: 3px;
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 329px) {
+  .viewstrip .lenses button {
+    padding-inline: 4px;
+  }
+  .viewstrip .expandView {
+    min-width: 26px;
+    width: 26px;
+  }
+  .viewstrip {
+    gap: 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 465px) {
+  .wrap.expanded #body {
+    display: block;
+  }
+  .wrap.expanded .layout {
+    margin: auto auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    width: 100%;
+    height: 100dvh;
+    align-content: center;
+  }
+  .expanded .layout .board,
+  .expanded.T08 .layout .board {
+    grid-column: 1/-1;
+    display: grid;
+    grid-template-columns: 1fr min(100dvh * var(--proportion), 100vw - 230px) 1fr;
+    border: none;
+    align-items: center;
+    border-radius: 0;
+    box-shadow: none;
+    background: #f4f7f5;
+  }
+  .expanded .viewstrip,
+  .expanded .viewstrip .lenses,
+  .expanded .mapbar,
+  .expanded .mapbar .legend {
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+    padding: 4px 0;
+  }
+  .expanded .board .mapbar {
+    background: #f4f7f5;
+    box-shadow: none;
+    gap: 10px;
+  }
+  .expanded .mapbar .mapTools {
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: 110px;
+  }
+  .expanded .mapbar .legend span {
+    white-space: normal;
+  }
+  .expanded .viewstrip .viewAction {
+    margin: auto;
+  }
+  .expanded .viewstrip .viewAction span {
+    display: none;
+  }
+  .expanded .viewstrip button {
+    min-height: 36px;
+  }
+  .expanded .viewstrip .expandView {
+    width: 46px;
+  }
+}
+/* A full-size bearing map and a sweep of the skyline use one plate each. */
+.tool.T08.onePlate {
+  --ratio: 1.4;
+}
+.expanded.T08.onePlate .layout {
+  --proportion: 1.4;
+}
+.board:is([data-lens='sky'], [data-lens='flow']) .scene {
+  cursor: ew-resize;
+}
+.board[data-lens='flow'] .mapbar,
+.board[data-lens='sky'] .mapbar {
+  border-top: 1px solid var(--line);
+}
+.T04 .viewstrip .lenses button {
+  padding-inline: 10px;
+}
+.T04 .viewAction span {
+  display: none;
+}
+@media (max-width: 1120px), (max-height: 755px) {
+  .T04 .viewstrip .lenses button {
+    padding-inline: 7px;
+  }
+  .T08:not(.onePlate) .viewstrip .lenses button {
+    padding-inline: 8px;
+  }
+  .T04 .lenses svg,
+  .T08:not(.onePlate) .lenses svg {
+    display: none;
+  }
+}
+@media (max-width: 868px) and (min-height: 556px) {
+  .T08.onePlate:not(.expanded) .layout .board,
+  .T08.onePlate:not(.expanded) .map {
+    display: block;
+  }
+  .T08.onePlate .panel :where(button, input, select, textarea) {
+    scroll-margin-top: calc(min(100vw - 2 * var(--gutter), 680px) * 0.7143 + 114px);
+  }
+}
+@media (max-width: 425px) {
+  .T04 .viewstrip .lenses {
+    flex: 1;
+  }
+  .T04 .viewstrip .lenses button {
+    padding-inline: 4px;
+    flex: 1;
+  }
+  .T08:not(.onePlate) .viewstrip .lenses button {
+    padding-inline: 5px;
+  }
+}
+@media (max-width: 359px) {
+  .T04 .viewstrip .lenses button {
+    padding-inline: 2px;
+  }
+  .T04 .viewstrip .viewAction button {
+    padding-inline: 3px;
+  }
+}
+@media (max-width: 345px) and (min-height: 620px) and (max-height: 659px) {
+  .wrap.tool:not(.expanded):has(.studying) .board {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    box-shadow: 0 3px 8px #0a2f3321;
+  }
+  .tool:has(.studying) .panel :where(button, input, select, textarea) {
+    scroll-margin-top: calc((100vw - 2 * var(--gutter)) * 0.7143 + 105px);
+  }
+}

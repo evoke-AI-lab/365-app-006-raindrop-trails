@@ -83,7 +83,7 @@ export function challenges(launch, quit, css) {
   host.id = 'terrainStages'
   const root = host.attachShadow({ mode: 'open' })
   root.innerHTML = `<style>${css}</style><header>
-<button id="menu" aria-label="選擇挑戰">${icon('Waypoints', 19)}<span id="place">七站挑戰</span>${icon('ChevronDown', 16)}</button>
+<button id="menu" aria-description="選擇挑戰">${icon('Waypoints', 19)}<span id="place">七站挑戰</span>${icon('ChevronDown', 16)}</button>
 <div id="brief" aria-live="polite"></div>
 <div id="steps" aria-hidden="true"></div>
 <button id="ask">答題 →</button>

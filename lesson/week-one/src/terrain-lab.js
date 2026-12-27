@@ -2,6 +2,8 @@
 import { studio, logo } from './terrain/studio.js'
 import { challenges } from './terrain/quest.js'
 import studioCSS from './terrain/studio.css' with { type: 'text' }
+import viewsCSS from './terrain/views.css' with { type: 'text' }
+import learningCSS from './terrain/learning.css' with { type: 'text' }
 import questCSS from './terrain/quest.css' with { type: 'text' }
 import { load as loadWater } from '../../watershed/src/data.js'
 import * as ridge from '../../first-five/src/ridge.js'
@@ -65,7 +67,7 @@ const quest = challenges(
   questCSS,
 )
 const tasks = studio({
-  css: studioCSS,
+  css: studioCSS + viewsCSS + learningCSS,
   model,
   address: setAddress,
   back: () => {
@@ -238,9 +240,11 @@ function switchTo(mode, linked = false, code = '') {
 }
 function route() {
   const key = location.hash.slice(1).toUpperCase() || (standalone ? 'TASKS' : '')
-  if (key === 'TASKS' || /^T0[1-8]$/.test(key)) {
+  if (key === 'TASKS' || key === 'DSE' || /^(?:DSE-)?T0[1-8]$/.test(key)) {
     if (!active) switchTo('ridge', true, 'R01')
     if (key === 'TASKS') tasks.home()
+    else if (key === 'DSE') tasks.guide()
+    else if (key.startsWith('DSE-')) tasks.lesson(Number(key.slice(-1)) - 1)
     else tasks.open(Number(key.slice(1)) - 1)
     return
   }

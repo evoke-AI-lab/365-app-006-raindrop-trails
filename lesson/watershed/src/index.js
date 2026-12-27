@@ -72,7 +72,7 @@ export function main(shared, prepared) {
     $('#region').textContent = s.site.region
     $('#site').textContent = s.site.name
     action('places').disabled = task
-    action('places').setAttribute('aria-label', task ? s.site.name : '選擇地點，目前是' + s.site.name)
+    action('places').setAttribute('aria-description', task ? '題目地點' : '選擇地點或搜尋全港')
     on('journey', !basin)
     on('catchment', basin)
     on('three', !s.plan)
@@ -213,7 +213,16 @@ export function main(shared, prepared) {
       inkStatus()
     },
   })
-  new ResizeObserver(() => work.isConnected && plot(m, s)).observe(work)
+  // The landscape breakpoint moves this chart from below the map to its
+  // right. Wait for the grid to settle before sizing the canvas backing store.
+  let plotFrame = 0
+  new ResizeObserver(() => {
+    if (plotFrame || !work.isConnected) return
+    plotFrame = requestAnimationFrame(() => {
+      plotFrame = 0
+      if (work.isConnected) plot(m, s)
+    })
+  }).observe(work)
   work.addEventListener('input', (e) => {
     const r = e.target
     if (r.id === 'steps') slide(+r.value, true)

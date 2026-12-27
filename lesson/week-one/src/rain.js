@@ -114,6 +114,15 @@ export function extend(bundle) {
   }
   const compareOK = () => s.tab === 'flow' && !s.task && s.track.ids.length >= 2
   function sync() {
+    // Only the site in the public catalogue is assigned. Never package
+    // personal drop positions, ink, the chosen answer or a custom gauge.
+    if(s.site?.key!=='custom'&&s.site?.a!==undefined){
+      const task=s.task==='draw'||s.tab==='basin'?'AB'[s.active]:'M'
+      const code=questionCode({...s.site,legs:[]},task)
+      base.dataset.exercise=code.length===4?code:'M018'
+      base.dataset.observation=code.length===4&&task==='M'&&s.answer?
+        '兩滴雨相距約 '+metric(s.p.startGap)+'。'+relation(s.p)+'。':''
+    }else {base.dataset.exercise='M018';base.dataset.observation=''}
     const should =
       available && (inBasin() || (s.tab === 'flow' && (!s.task || (s.task === 'meet' && !!s.answer))))
     const previous = active

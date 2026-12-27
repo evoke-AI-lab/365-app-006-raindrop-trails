@@ -196,7 +196,16 @@ export function stage(m, el, scene, events) {
     else view = { ...view, width: clip(target().width * r, 250, 88000) }
     draw(true)
   }
-  new ResizeObserver(adapt).observe(el)
+  // Map and chart share a responsive grid. Keep drawing out of the resize
+  // delivery phase so a rotation cannot resize the other panel mid-layout.
+  let adaptFrame = 0
+  new ResizeObserver(() => {
+    if (adaptFrame || !el.isConnected) return
+    adaptFrame = requestAnimationFrame(() => {
+      adaptFrame = 0
+      adapt()
+    })
+  }).observe(el)
 
   const fingers = new Map()
   let drag = null

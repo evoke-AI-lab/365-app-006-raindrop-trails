@@ -2,6 +2,8 @@ import { bearing, dist, dryAt, skyline, mismatch, shift, field } from './engine.
 import { atlas, pin, ring, traceLine, label, arrow, panorama, W, ink, gold, coral } from './atlas.js'
 import { b, row, note, small, metrics, range, names, nearest, n, random, dial } from './widgets.js'
 
+import { cameraHint, compareCamera, cameraLimits, reading, withinTreasure } from './criteria.js'
+const distanceText = (value) => (Math.abs(value - 100) < 1 ? reading(value, 100, 0) : n(value))
 export function puzzle(m, site, level) {
   const rng = random(site.x * 8 + site.y + level * 779)
   const v = field(site),
@@ -20,7 +22,7 @@ export function puzzle(m, site, level) {
     0.14,
     0.72,
     0.72,
-    (p) => anchors.every((a) => dist(p, a) > 500) && m.at(...p) > 40,
+    (p) => anchors.every((a) => dist(p, a) > 500) && m.at(...p) > 40
   )
   return {
     anchors,
@@ -52,8 +54,14 @@ export function treasure(m, site) {
   const preview = () => (chosen ? n(m.at(...chosen)) + ' m' : '未落旗')
   return {
     a,
+    evidence: () => ({ kind: 'compass', anchors: round.anchors, chosen, level }),
+    markers: () => [
+      [round.anchors[0], 'A', ink],
+      [round.anchors[1], 'B', coral],
+      ...(chosen ? [[chosen, '旗', gold]] : []),
+    ],
     goal: '根據方位、等高線與距離，連過三題。每題在 100 米內找到寶藏便可過關。',
-    help: '正北為 0°，順時針量度。按地圖落旗，再按「挖掘」。「提示」會顯示方向和距離。',
+    help: '方格網北為 0°，順時針量度。按地圖落旗，再按「挖掘」。「提示」會顯示方向和距離。',
     key: names([
       ['起點 A', ink],
       ['參照點 B', coral],
@@ -68,7 +76,7 @@ export function treasure(m, site) {
       if (k === 'dig' && chosen && !won && dryAt(m, chosen)) {
         const error = dist(chosen, round.target)
         attempts.push({ point: chosen.slice(), error })
-        if (error <= 100) {
+        if (withinTreasure(error)) {
           won = true
           solved++
         }
@@ -91,7 +99,7 @@ export function treasure(m, site) {
           off: !chosen || won || !dryAt(m, chosen),
         }),
         b('hint', '提示 ' + hint + ' / 3', { icon: 'Lightbulb', off: hint >= 3 || won }),
-        won ? b('next', '下一題', { hot: true }) : '',
+        won ? b('next', '下一題', { hot: true }) : ''
       ),
     result() {
       const last = attempts.at(-1),
@@ -103,45 +111,47 @@ export function treasure(m, site) {
           metrics(
             ['A 至旗位', chosen ? n(dist(a, chosen)) + ' m' : '—'],
             ['方位', chosen ? n(bearing(a, chosen)) + '°' : '—'],
-            ['旗位高程', preview()],
+            ['旗位高程', preview()]
           ) +
           note(
             chosen && !dryAt(m, chosen)
               ? '請在陸地落旗。'
               : won
-                ? '找到了！相差 ' + n(last.error) + ' 米。黃圈標示寶藏位置。'
+                ? '找到了！相差 ' + distanceText(last.error) + ' 米。黃圈標示寶藏位置。'
                 : last
                   ? '上次相差 ' +
-                    n(last.error) +
+                    distanceText(last.error) +
                     ' 米，向 ' +
                     n(bearing(last.point, round.target)) +
                     '° 再試。'
                   : chosen
                     ? '旗位距離 B 約 ' + n(dist(chosen, b)) + ' 米。'
-                    : '按地圖落旗。需要方向線時，按「提示」。',
+                    : '按地圖落旗。需要方向線時，按「提示」。'
           ) +
           (attempts.length > 1
             ? small(
                 '最近五次誤差（米）　' +
                   attempts
                     .slice(-5)
-                    .map((t) => n(t.error))
-                    .join(' → '),
+                    .map((t) => distanceText(t.error))
+                    .join(' → ')
               )
             : ''),
       }
     },
-    paint(g) {
+    paint(g, sliding, compact, layer, study) {
+      if (study && layer === 'dial') return
       const [x, y] = round.anchors
-      a.names(g, [x, y, chosen].filter(Boolean))
+      if (layer !== 'model') a.names(g, [x, y, chosen].filter(Boolean))
       if (hint >= 1) traceLine(g, [pos(x), pos(shift(x, a.v.w * 1.5, round.az))], gold, 3, [8, 7])
       if (hint >= 2) ring(g, pos(y), (round.b * W) / a.v.w, '#ffffff')
       if (hint >= 3) ring(g, pos(x), (round.d * W) / a.v.w, gold)
       for (const t of attempts.slice(-6)) pin(g, pos(t.point), '', ink, 6)
       if (chosen) {
         traceLine(g, [pos(x), pos(chosen)], 'white', 3, [6, 5])
-        pin(g, pos(chosen), '旗', gold, 21)
+        if (layer !== 'model') pin(g, pos(chosen), '旗', gold, 21)
       }
+      if (layer === 'model') return
       pin(g, pos(x), 'A', ink, 22)
       pin(g, pos(y), 'B', coral, 22)
       if (won) {
@@ -197,6 +207,38 @@ const cameraOffsets = {
 export function cameraSet(site) {
   return cameraOffsets[site.name].map(([dx, dy]) => [site.x + dx, site.y + dy])
 }
+// Generated targets are reproducible. Do not reveal the reference before a match.
+export function cameraTarget(site, level) {
+  const cams = cameraSet(site),
+    r = random(site.x + level * 567)
+  const index = (level + Math.floor(site.y / 15)) % 4
+  const az = (Math.round(bearing(cams[index], site.top) / 2) * 2 + Math.floor(r() * 11) * 2 - 10 + 360) % 360
+  return { index, az, fov: [54, 68, 84][level % 3] }
+}
+function report(c) {
+  const values = [
+    ['機位', c.station],
+    ['方位', c.direction],
+    ['視角', c.span],
+    ['山線', c.shape],
+  ]
+  return (
+    '<div class="aimCheck" role="group" aria-label="核對結果">' +
+    values
+      .map(
+        ([label, ok]) =>
+          '<p class="' +
+          (ok ? 'matched' : 'adjust') +
+          '">' +
+          label +
+          '<b>' +
+          (ok ? '符合' : '再試') +
+          '</b></p>'
+      )
+      .join('') +
+    '</div>'
+  )
+}
 export function photo(m, site) {
   const a = atlas(m, site),
     pos = a.pos,
@@ -212,16 +254,14 @@ export function photo(m, site) {
     show = false,
     won = false,
     score = 0,
+    submitted = null,
     lock = '',
     feedback = ''
   function prepare() {
-    const r = random(site.x + level * 567)
-    const index = (level + Math.floor(site.y / 15)) % 4
-    const target =
-      (Math.round(bearing(cams[index], site.top) / 2) * 2 + Math.floor(r() * 11) * 2 - 10 + 360) % 360
-    answer = { index, az: target, fov: [54, 68, 84][level % 3] }
-    goal = skyline(m, cams[index], target, answer.fov)
-    selected = (index + 1) % 4
+    submitted = null
+    answer = cameraTarget(site, level)
+    goal = skyline(m, cams[answer.index], answer.az, answer.fov)
+    selected = (answer.index + 1) % 4
     az = Math.round(bearing(cams[selected], site.top)) % 360
     fov = 68
     show = false
@@ -239,12 +279,18 @@ export function photo(m, site) {
     }
   }
   function move(p) {
+    submitted = null
     selected = nearest(cams, p)
     feedback = ''
   }
   return {
     a,
-    goal: '找出拍攝機位，調節鏡頭令山線誤差不超過 1.5°。',
+    evidence() {
+      view()
+      return { kind: 'look', cams, selected, az, fov, top: site.top, level, goal, guess, show }
+    },
+    markers: () => cams.map((p, i) => [p, 'ABCD'[i], i === selected ? gold : ink]),
+    goal: `找對機位，方位及水平視角各相差不超過 ${cameraLimits.az}°，山線誤差不超過 ${cameraLimits.shape}°。`,
     help: '上圖是目標，下圖是取景。按 A 至 D 換機位，拖動下圖或指南針轉向。',
     key: names([
       ['鏡頭範圍', '#fff2ba'],
@@ -254,7 +300,10 @@ export function photo(m, site) {
     points: () => [cams[selected]],
     move,
     act(k, v) {
-      feedback = ''
+      if (k !== 'ghost') {
+        feedback = ''
+        submitted = null
+      }
       if (k === 'cam') selected = v
       if (k === 'angle') az = v
       if (k === 'fov') fov = v
@@ -266,22 +315,13 @@ export function photo(m, site) {
       }
       view()
       if (k === 'check') {
-        if (selected === answer.index && delta <= 1.5) {
+        submitted = compareCamera(answer, { index: selected, az, fov }, delta)
+        if (submitted.ok) {
           if (!won) score++
           won = true
           feedback =
             '吻合！原機位 ' + 'ABCD'[answer.index] + '，方位 ' + answer.az + '°，視角 ' + answer.fov + '°。'
-        } else if (selected !== answer.index) feedback = '試換機位。移動相機會改變兩座山的相對位置。'
-        else {
-          const angle = ((answer.az - az + 540) % 360) - 180
-          feedback =
-            '機位正確。' +
-            (Math.abs(angle) > 1
-              ? '向' + (angle > 0 ? '右' : '左') + '轉一點。'
-              : answer.fov > fov
-                ? '把水平視角調闊。'
-                : '把水平視角收窄。')
-        }
+        } else feedback = cameraHint(submitted)
       }
     },
     controls: () =>
@@ -294,22 +334,24 @@ export function photo(m, site) {
       '</div></div>' +
       row(
         b('face', '朝向主峰', { icon: 'Mountain' }),
-        b('ghost', '疊上目標', { on: show, icon: 'Layers3' }),
+        b('ghost', '疊上目標', { on: show, icon: 'Layers3' })
       ) +
       row(b('check', '核對機位', { icon: 'Scan', hot: true }), b('next', won ? '下一題' : '換題')),
     result() {
       view()
       return {
-        success: won && selected === answer.index && delta <= 1.5,
+        success: submitted?.ok === true,
         html:
           metrics(
             ['目前機位', 'ABCD'[selected]],
-            ['山線誤差', delta.toFixed(2) + '°'],
-            ['已解開', score + ' 題'],
-          ) + note(feedback || '先找山線最高點，再看兩邊山肩。調整視角，讓山峰的寬度也吻合。'),
+            ['山線誤差', reading(delta, cameraLimits.shape, 2) + '°'],
+            ['已解開', score + ' 題']
+          ) +
+          (submitted ? report(submitted) : '') +
+          note(feedback || '先找山線最高點，再看兩邊山肩。調整視角，讓山峰的寬度也吻合。'),
       }
     },
-    paint(g) {
+    paint(g, sliding, compact, layer) {
       view()
       const p = cams[selected]
       const wedge = [p, shift(p, site.span * 0.49, az - fov / 2), shift(p, site.span * 0.49, az + fov / 2)]
@@ -324,6 +366,7 @@ export function photo(m, site) {
       g.stroke()
       g.restore()
       arrow(g, pos(p), az, 120)
+      if (layer === 'model') return
       label(g, '▲ ' + site.name, ...pos(site.top))
       cams.forEach((p, i) => pin(g, pos(p), 'ABCD'[i], selected === i ? gold : ink, 24))
     },
@@ -335,6 +378,6 @@ export function photo(m, site) {
       label(g, '機位 ' + 'ABCD'[selected], 74, 197, 21)
     },
     limit:
-      '山線取自 60 米至 11.5 公里內各方向的最大地形仰角。深色為近景，淺色為遠景。兩幅圖用相同的壓縮刻度，按各方向仰角的均方根誤差比對。未計天氣或樓宇。機位及題目由 DD365 設定。',
+      '兩幅山線均由 15 米地形模型生成，沿 221 個方向在 60 米至 11.5 公里內取樣，找出最大的地形仰角。深色為近景，淺色為遠景。兩幅圖用相同的壓縮刻度，按各方向仰角的均方根誤差比對。機位須相同，方位取最短角距。四項均須符合才計分，重試同一題不會加分。容許誤差是課堂設定。未計天氣或樓宇。',
   }
 }

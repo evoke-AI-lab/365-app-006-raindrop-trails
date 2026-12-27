@@ -1,6 +1,6 @@
 // Local A4 fallback for web views that cannot open a system print dialog.
-// Only raster data and fixed PDF syntax go in the file. Text and links are
-// taken from the worksheet's isolated preview, never from the live lesson.
+// A returned worksheet also carries a bounded copy of the visible answers and
+// bilingual prompt as passive ASCII comments. No project or executable PDF objects.
 // The HTML download and system print route retain selectable text.
 const W = 595,
   H = 842,
@@ -9,7 +9,7 @@ const W = 595,
 const dark = '#132940',
   muted = '#38536d'
 
-export function imagePDF(images) {
+export function imagePDF(images, record = '') {
   // Offsets must be byte counts. PDF syntax is ASCII, JPEGs stay binary.
   const offsets = [0],
     chunks = []
@@ -29,6 +29,12 @@ export function imagePDF(images) {
     add('endobj\n')
   }
   add('%PDF-1.4\n')
+  if (record) {
+    const payload = encodeURIComponent(record)
+    if (payload.length > 32000) throw Error('Response too large')
+    add('%DD365-Response ' + payload.length + '\n')
+    for (let i = 0; i < payload.length; i += 180) add('%' + payload.slice(i, i + 180) + '\n')
+  }
   object(1, '/Type /Catalog /Pages 2 0 R')
   object(
     2,
@@ -64,7 +70,7 @@ export function imagePDF(images) {
   return new Blob(chunks, { type: 'application/pdf' })
 }
 
-function lines(ctx, value, width) {
+export function lines(ctx, value, width) {
   const result = []
   // Keep English words together. Break unusually long tokens by grapheme.
   const parts = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
@@ -78,7 +84,17 @@ function lines(ctx, value, width) {
       }
       if (line || token.trim()) line += token
     }
-    for (const { segment: token } of words.segment(p)) {
+    // Keep Chinese punctuation on the correct side of a line break. Joining
+    // before measuring also protects the right margin and keeps a short word
+    // with the full stop rather than printing a line consisting only of "。".
+    const tokens = []
+    for (const { segment } of words.segment(p)) {
+      const prior = tokens.at(-1)
+      if (prior && (/[「『（《〈【“‘]$/u.test(prior) || /^[，、。！？：；」』）》〉】”’]/u.test(segment))) {
+        tokens[tokens.length - 1] += segment
+      } else tokens.push(segment)
+    }
+    for (const token of tokens) {
       if (ctx.measureText(token).width <= width) push(token)
       else for (const { segment } of parts.segment(token)) push(segment)
     }
@@ -87,7 +103,7 @@ function lines(ctx, value, width) {
   return result
 }
 
-export async function sheetPDF(root, accent) {
+export async function sheetPDF(root, accent, record = '') {
   const logo = root.querySelector('header img'),
     icon = root.querySelector('.name img')
   await Promise.all([logo.decode(), icon.decode()])
@@ -193,6 +209,34 @@ export async function sheetPDF(root, accent) {
       }
       y += 16
     }
+    // The same three teaching cues are visible in the desk and in print.
+    // Wrap the text using the export font, independent of device or zoom.
+    const notes = Array.from(root.querySelectorAll('aside section'), (section) => {
+      font(11)
+      return { title: text(section, 'b'), rows: lines(g, text(section, 'p'), W - 2 * margin - 30) }
+    })
+    if (notes.length) {
+      const blockHeight = notes.reduce((n, m) => n + 27 + 16 * m.rows.length, 18)
+      await fit(blockHeight + footHeight + 14)
+      const top = y
+      g.fillStyle = '#f1f6fa'
+      g.fillRect(margin, y, W - 2 * margin, blockHeight)
+      g.fillStyle = accent
+      g.fillRect(margin, y, 3, blockHeight)
+      y += 13
+      for (const item of notes) {
+        font(11, true, accent)
+        g.fillText(item.title, margin + 15, y)
+        y += 17
+        font(11)
+        for (const line of item.rows) {
+          g.fillText(line, margin + 15, y)
+          y += 16
+        }
+        y += 10
+      }
+      y = top + blockHeight + 14
+    }
     await fit(footHeight)
     line()
     y += 12
@@ -225,7 +269,7 @@ export async function sheetPDF(root, accent) {
       g.fill(new Path2D(svg.querySelector('path:last-child').getAttribute('d')))
     }
     await flush()
-    return imagePDF(pages)
+    return imagePDF(pages, record)
   } finally {
     canvas.width = canvas.height = 0
   }

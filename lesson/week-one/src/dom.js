@@ -10,8 +10,11 @@ export const esc = (v) =>
     /[&<>'"]/g,
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' })[c],
   )
-export const id = __APP__,
-  brand = __BRAND__
+export let id = __APP__
+export function selectTerrainMode(mode) {
+  id = mode
+}
+export const brand = __BRAND__
 export const btn = (act, label, ic = '', cl = '', val = '', attrs = '') =>
   `<button type="button" class="wbutton ${cl}" data-w="${act}" data-v="${esc(val)}" aria-label="${esc(label)}" ${attrs} ${cl.includes('only') ? 'title="' + esc(label) + '"' : ''}>${icon(ic)}<span>${esc(label)}</span></button>`
 export const on = (routes, root = document) =>

@@ -13,7 +13,8 @@ import {
 } from './model.mjs'
 import { nativeFor } from './native.mjs'
 import { entryLocale } from './boundary.mjs'
-import { download, pageHTML, printHTML } from './records.mjs'
+import { download, pageHTML, printPreview } from './records.mjs'
+import { sheetPDF } from './sheet-pdf.mjs'
 import { boardSession } from './board.mjs'
 import { glyph } from './glyphs.mjs'
 import { graphicsURL, modeFor } from './graphics.mjs'
@@ -39,8 +40,9 @@ function qrImage(link, label) {
 }
 
 export function mount(view, spec) {
-  const a = dd365Lessons[view],
-    stage = document.querySelector('[data-dd365-work]')
+  const notebooks = new Map()
+  let a = dd365Lessons[view]
+  const stage = document.querySelector('[data-dd365-work]')
   if (!stage || !a || document.querySelector('dd365-desk')) return
   const base = process.env.NEXT_PUBLIC_BASE_PATH || ''
   const review = document.documentElement.hasAttribute('data-dd365-review')
@@ -62,7 +64,8 @@ export function mount(view, spec) {
     pending = null
   let cast = null,
     other = null,
-    mirror = null
+    mirror = null,
+    printing = null
   const host = document.createElement('dd365-bar')
   const rail = host.attachShadow({ mode: 'open' })
   const overlay = document.createElement('dd365-desk'),
@@ -111,6 +114,7 @@ export function mount(view, spec) {
     }, 4200)
   }
   function hide() {
+    endPrint()
     const which = returnFocus
     if (box.open) box.close()
     overlay.removeAttribute('open')
@@ -128,6 +132,21 @@ export function mount(view, spec) {
     return (key.files || []).filter((r) => native.has(r.action))
   }
   function sync() {
+    if (a.id === '006' && dd365Lessons.main.rain) {
+      const next = document.body.classList.contains('rain') ? dd365Lessons.main.rain : dd365Lessons.main
+      if (next !== a) {
+        notebooks.set(a.view, { answers, responses, chosen, step })
+        a = next
+        readToken++
+        pending = null
+        const prior = notebooks.get(a.view)
+        answers = prior?.answers ?? ['', '', '']
+        responses = prior?.responses ?? []
+        chosen = prior?.chosen ?? [0, 1]
+        step = prior?.step ?? 0
+        last = ''
+      }
+    }
     const cfg = native.current()
     const head = [...stage.querySelectorAll(cfg.head)].find((x) => !x.closest('[hidden]'))
     if (!head) return
@@ -205,6 +224,7 @@ export function mount(view, spec) {
   window.addEventListener('hashchange', schedule)
   short.addEventListener('change', schedule)
   function present(title, body, type = '', focus = '', preserve = false) {
+    endPrint()
     box.removeAttribute('aria-label')
     const y = preserve ? $(box, '.body')?.scrollTop || 0 : 0
     box.className = 'drawer ' + type
@@ -309,11 +329,17 @@ export function mount(view, spec) {
   function currentPrompt(n) {
     return `<div class="prompt"><span>0${n + 1}　${t['step' + n]}</span><strong>${caption(a[stepKey[n]])}</strong></div>`
   }
+  function preset(withScope = true) {
+    const topic = a.id === '007' ? t.circleTopic : ''
+    const scope = withScope && ['003', '005', '006', '007'].includes(a.id) ? t.presetScope : ''
+    if (!topic && !scope) return ''
+    return '<div class="preset">' + (topic ? '<b>' + esc(topic) + '</b>' : '') + esc(scope) + '</div>'
+  }
   function assigned(preview = false) {
     panel = preview ? 'join' : 'task'
     present(
       t.question,
-      main(tags() + currentPrompt(step) + hint(t.taskHint, 'card')) +
+      main(tags() + preset(false) + currentPrompt(step) + hint(t.taskHint, 'card')) +
         foot(
           button(
             preview ? 'tab.send' : 'close',
@@ -358,13 +384,13 @@ export function mount(view, spec) {
   }
   function boardButtons() {
     return other
-      ? `<div class="casting"><div><b>${t.status}</b> <span class="now"></span>${button('focus', t.focus, 'second', 'quiet')}</div><div class="boardKeys">${ib('remote.prev', t.prev, 'back')}${ib('remote.next', t.next, 'go')}${ib('remote.timer', t.start, 'play')}${ib('remote.hide', t.hide, 'hide')}${button('remote.stop', t.end, 'x', 'soft')}</div></div>`
+      ? `<div class="casting"><div><b>${t.status}</b> <span class="now"></span>${ib('focus', t.focus, 'second', 'quiet')}${button('moveHere', t.moveHere, 'board', 'soft', 'title="' + t.moveHint + '"')}</div><div class="boardKeys">${ib('remote.prev', t.prev, 'back')}${ib('remote.next', t.next, 'go')}${ib('remote.timer', t.start, 'play')}${ib('remote.hide', t.hide, 'hide')}${button('remote.stop', t.end, 'x', 'soft')}</div></div>`
       : `<div class="boardButtons">${button('other', t.second, 'second', 'soft')}${button('board', t.board, 'board', 'primary', 'title="' + t.boardNow + '"')}</div>`
   }
   function teacher(tab = 'plan', focus = '', preserve = false) {
     panel = tab
     const nav = `<div class="tabs" role="group" aria-label="${t.room}">${['plan', 'send', 'review'].map((k, i) => button('tab.' + k, t[k], ['book', 'assign', 'compare'][i], '', 'aria-pressed="' + (tab === k) + '"')).join('')}</div>`
-    const content = tab === 'plan' ? prep() : tab === 'send' ? send() : reviewCards()
+    const content = tab === 'plan' ? preset() + prep() : tab === 'send' ? preset() + send() : reviewCards()
     present(
       t.room,
       nav + main(content) + (tab === 'review' && !other ? '' : foot(boardButtons())),
@@ -375,7 +401,7 @@ export function mount(view, spec) {
     if (other && mirror) showRemote(mirror)
   }
 
-  function response() {
+  function response(focus = '') {
     panel = 'card'
     present(
       t.card,
@@ -390,10 +416,11 @@ export function mount(view, spec) {
         foot(
           `<div class="pair">${button('printCard', t.printCard, 'print', 'soft')}${button('saveCard', t.downloadCard, 'save', 'primary')}</div>`
         ),
-      'respond'
+      'respond',
+      focus
     )
   }
-  const name = `DD365-${a.id}${a.view === 'main' ? '' : '-' + a.view}`
+  const filename = () => `DD365-${a.id}${a.view === 'main' ? '' : '-' + a.view}`
   function buildSheet(isCard) {
     return pageHTML({
       a,
@@ -407,6 +434,47 @@ export function mount(view, spec) {
       link: isCard ? '' : link(),
     })
   }
+  function endPrint() {
+    printing?.close()
+    printing = null
+  }
+  function printPage(isCard) {
+    const html = buildSheet(isCard)
+    panel = 'printing'
+    present(
+      t.previewTitle,
+      main(
+        '<div class="printNote">' +
+          hint(t.printHint) +
+          button('savePrint', t.saveHTML, 'save', 'quiet') +
+          '</div><dd365-paper></dd365-paper>'
+      ) +
+        foot(
+          button('printBack', t.printBack, 'back', 'quiet') +
+            button('printAgain', t.systemPrint, 'print', 'soft') +
+            button('savePDF', t.savePDF, 'save', 'primary')
+        ),
+      'printPane',
+      'printBack'
+    )
+    const print = printPreview($(box, 'dd365-paper'), html, () => tell(t.noPrint))
+    printing = { ...print, isCard, html }
+  }
+  async function savePDF(b) {
+    const current = printing
+    if (!current || b.disabled) return
+    b.disabled = true
+    try {
+      const pdf = await sheetPDF(current.paper, a.accent)
+      if (printing !== current) return
+      download(filename() + (current.isCard ? '-response' : '-lesson') + '.pdf', pdf, 'application/pdf')
+      tell(t.ready)
+    } catch {
+      if (printing === current) tell(t.pdfError)
+    } finally {
+      b.disabled = false
+    }
+  }
   function saveCard() {
     if (!answers.some((x) => x.trim())) return tell(t.nothing)
     const data = card(a, answers)
@@ -415,7 +483,7 @@ export function mount(view, spec) {
     } catch {
       return tell(t.wrong)
     }
-    download(name + '.dd365card', data, 'application/octet-stream')
+    download(filename() + '.dd365card', data, 'application/octet-stream')
     tell(t.ready)
   }
   const choose = (multi) => {
@@ -502,17 +570,25 @@ export function mount(view, spec) {
       return
     }
     if (separate) {
-      other = window.open('about:blank', '_blank', 'popup,width=1152,height=720')
-      if (!other) return tell(t.blocked)
-      other.opener = null
+      try {
+        other = window.open('about:blank', '_blank', 'popup,width=1152,height=720')
+        if (!other || other.closed) throw Error()
+        other.opener = null
+        if (!other.document.body) throw Error()
+      } catch {
+        other?.close()
+        other = null
+        return tell(t.blocked)
+      }
     }
     const leave = (position) => {
       step = position
       cast = null
       mirror = null
-      if (separate) other = null
+      const wasSeparate = !!other
+      other = null
       sync()
-      if (!separate) teacher(old, 'step.' + step)
+      if (!wasSeparate) teacher(old, (old === 'send' ? 'pick.' : 'step.') + step)
       else if (['plan', 'send', 'review'].includes(panel)) teacher(panel, '', true)
     }
     cast = boardSession({
@@ -524,7 +600,9 @@ export function mount(view, spec) {
       duration,
       step,
       leave,
-      notify: separate ? showRemote : null,
+      notify: (state) => {
+        if (other) showRemote(state)
+      },
     })
     if (separate) {
       const doc = other.document
@@ -539,14 +617,21 @@ export function mount(view, spec) {
       cast.attach($(receiver, '.receiver'), other)
       tell(t.otherWindow)
       sync()
-    } else {
-      panel = 'screen'
-      box.className = 'project'
-      box.setAttribute('aria-label', t.board)
-      box.innerHTML = '<div class="receiver"></div>'
-      cast.attach($(box, '.receiver'))
-      box.focus({ preventScroll: true })
-    }
+    } else showBoard(false)
+  }
+  function showBoard(move) {
+    if (!cast) return
+    panel = 'screen'
+    box.className = 'project'
+    box.setAttribute('aria-label', t.board)
+    box.innerHTML = '<div class="receiver"></div>'
+    if (move) {
+      other = null
+      mirror = null
+      cast.moveHere($(box, '.receiver'))
+      sync()
+    } else cast.attach($(box, '.receiver'))
+    box.focus({ preventScroll: true })
   }
   function switchLanguage() {
     const op = native.current().lang
@@ -557,7 +642,7 @@ export function mount(view, spec) {
     t = dd365Texts[lang]
     if (op && stage.lang !== lang && native.has(op)) native.fire(op)
     sync()
-    if (!op) tell(t.frameOnly)
+    if (!op && !stage.querySelector('[data-dd365-follow-language]')) tell(t.frameOnly)
   }
   function handle(e) {
     const b = e.target.closest('[data-kit]')
@@ -650,6 +735,9 @@ export function mount(view, spec) {
       case 'other':
         beginBoard(true)
         break
+      case 'moveHere':
+        showBoard(true)
+        break
       case 'remote':
         cast?.act(arg)
         break
@@ -657,12 +745,30 @@ export function mount(view, spec) {
         other?.focus()
         break
       case 'sheet':
-        download(name + '-lesson.html', buildSheet(false), 'text/html;charset=utf-8')
+        download(filename() + '-lesson.html', buildSheet(false), 'text/html;charset=utf-8')
         tell(t.ready)
         break
       case 'printSheet':
       case 'printCard':
-        if (!printHTML(buildSheet(key === 'printCard'))) tell(t.error)
+        printPage(key === 'printCard')
+        break
+      case 'printAgain':
+        printing?.request()
+        break
+      case 'savePDF':
+        savePDF(b)
+        break
+      case 'savePrint':
+        if (printing)
+          download(
+            filename() + (printing.isCard ? '-response' : '-lesson') + '.html',
+            printing.html,
+            'text/html;charset=utf-8'
+          )
+        break
+      case 'printBack':
+        if (printing?.isCard) response('printCard')
+        else teacher('send', 'printSheet')
         break
       case 'card':
         pending = null

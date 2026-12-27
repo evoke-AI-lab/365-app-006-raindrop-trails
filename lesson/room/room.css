@@ -690,6 +690,75 @@ dialog:focus {
   color: var(--brand);
   font-weight: 600;
 }
+.casting > div:first-child {
+  flex-wrap: wrap;
+}
+.casting [data-kit='moveHere'] {
+  font-size: 14px;
+  padding-inline: 9px;
+}
+.preset {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--weak);
+  margin-bottom: 14px;
+}
+.preset b {
+  display: block;
+  color: var(--brand);
+  font-size: 15px;
+}
+.drawer.printPane {
+  width: min(820px, 100%);
+}
+.printPane .body {
+  padding: 0;
+  background: var(--light);
+}
+.printPane .printNote {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  padding: 8px 14px;
+  gap: 0 8px;
+}
+.printPane .hint {
+  margin: 0;
+  flex: 1 1 250px;
+}
+.printNote button {
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.printPane dd365-paper {
+  display: block;
+  background: white;
+}
+.printPane .foot {
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.printPane .foot .quiet {
+  margin-right: auto;
+}
+@media (max-width: 580px) {
+  .printPane .foot button {
+    font-size: 14px;
+    padding-inline: 8px;
+  }
+  .printPane .foot button svg {
+    display: none;
+  }
+  .casting > div:first-child b {
+    display: none;
+  }
+}
+@media print {
+  .printPane[open],
+  .printPane::backdrop {
+    display: none !important;
+  }
+}
 .boardKeys button {
   flex: 1;
   background: var(--light);

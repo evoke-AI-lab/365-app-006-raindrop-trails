@@ -1,16 +1,16 @@
 {
   "slug": "raindrop-trails",
   "name": {
-    "zh-HK": "一滴雨流向哪裏？",
-    "en": "Follow the Rain"
+    "zh-HK": "香港地形實驗室",
+    "en": "Hong Kong Terrain Lab"
   },
   "tagline": {
-    "zh-HK": "兩滴雨只差一個山脊，會再相遇嗎？",
-    "en": "Will two raindrops on either side of a ridge ever meet?"
+    "zh-HK": "同一條山脊怎樣遮擋視線和分隔水流？",
+    "en": "How does a ridge block a view and divide the flow of water?"
   },
   "description": {
-    "zh-HK": "在香港地形圖放下雨滴，沿山坡追蹤兩條水路，用分水嶺解釋流向的改變。",
-    "en": "Release two drops on a Hong Kong terrain model and trace their routes to explain what a watershed divides."
+    "zh-HK": "在香港立體地圖選擇兩點，繪畫剖面、判斷視線，再追蹤雨滴，沿分水嶺圈出集水區。",
+    "en": "Explore Hong Kong in 3D, sketch an elevation profile, test sightlines, trace raindrops and map catchments."
   },
   "audiences": [
     "teacher",

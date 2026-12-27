@@ -184,6 +184,10 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
     if (stopped) return
     stopped = true
     clearInterval(tick)
+    detach()
+    leave(position)
+  }
+  function detach() {
     const all = windows.slice()
     windows = []
     for (const { root, wnd, keys, pageHide, resize } of all) {
@@ -195,7 +199,6 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
       root.replaceChildren()
       if (wnd !== window && !wnd.closed) wnd.close()
     }
-    leave(position)
   }
   function act(key) {
     if (stopped) return
@@ -286,5 +289,10 @@ export function boardSession({ a, t, lang, icon, brand, duration, step, leave, n
     }
     paint()
   }
-  return { attach, act, stop }
+  function moveHere(el) {
+    if (stopped) return
+    detach()
+    attach(el)
+  }
+  return { attach, act, stop, moveHere }
 }

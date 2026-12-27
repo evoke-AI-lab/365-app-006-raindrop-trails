@@ -6,6 +6,9 @@ import { credit, caution } from './elevation.js'
 import { id, within } from './grid.js'
 import { questionCode } from './practice.js'
 
+export const activityName = typeof __TERRAIN_LAB__ !== 'undefined' && __TERRAIN_LAB__
+  ? '香港地形實驗室' : '一滴雨流向哪裏？'
+
 export function paperState(s, draw, show, withWork = false) {
   const k = s.active,
     basin = draw,
@@ -133,7 +136,7 @@ export function cardHeader(g, s, code, brow, headline) {
   g.fillStyle = cream
   g.fillRect(0, 0, 1080, 1350)
   logo(g, 69, 57, 14)
-  label(g, 'DD365     /     一滴雨流向哪裏？', 109, 58, 27, teal, 442, 730)
+  label(g, 'DD365     /     ' + activityName, 109, 58, 27, teal, 442, 730)
   label(g, s.site.name + '    ·    ' + code, 1024, 58, 25, dark, 470, 630, 'right')
   label(g, brow, 52, 126, 31, light, 970, 620)
   label(g, headline, 49, 197, 60, dark, 980, 790)

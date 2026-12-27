@@ -206,7 +206,7 @@ export function extend(bundle) {
   }
   function frameLoop(now) {
     raf = 0
-    if (!active || document.hidden || $('dialog[open]')) return
+    if (!base.isConnected || !active || document.hidden || $('dialog[open]')) return
     if (go || api.animating()) repaint()
     const step = go ? 30 : 60
     if (!go && now - then < step && raf && !drag) return
@@ -319,9 +319,9 @@ export function extend(bundle) {
       credit,
       note: '15 米地形模擬，水路只供教學。',
       background: run === null ? '#123342' : '#d5e8e7',
-      tag: '一滴雨流向哪裏？　/　模型',
+      tag: '香港地形實驗室　/　水流模型',
     })
-    dl('一滴雨流向哪裏-' + s.site.name + '.png', result)
+    dl('香港地形實驗室-水路-' + s.site.name + '.png', result)
     b.closest('dialog')?.close()
   }
   on({

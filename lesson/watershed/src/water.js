@@ -20,7 +20,7 @@ import {
 
 const nearCoast = new Set(['Bay', 'Harbour', 'Strait', 'Channel', 'Cape'])
 export function model(terrain, places, flow, lakes) {
-  const z = unpack(terrain),
+  const z = terrain instanceof Int16Array ? terrain : unpack(terrain),
     f = inflateSync(flow)
   if (f.length !== SIZE) throw Error('水路資料有誤')
   const list = decodePlaces(places)

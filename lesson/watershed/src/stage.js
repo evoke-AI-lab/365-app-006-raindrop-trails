@@ -72,6 +72,7 @@ export function stage(m, el, scene, events) {
     field = raster(m, terrainCam, scene().interval || intervalFor(cam.step), fast)
   }
   function draw(full = false, { fast = false, overlay = false } = {}) {
+    if (!el.isConnected) return
     if (!w || !view) return
     if (full || !field) {
       clearCursor()
@@ -104,13 +105,13 @@ export function stage(m, el, scene, events) {
     animate()
   }
   function animate() {
-    if (playID || document.hidden || document.querySelector('dialog[open]') || el.classList.contains('flyingRain')) return
+    if (!el.isConnected || playID || document.hidden || document.querySelector('dialog[open]') || el.classList.contains('flyingRain')) return
     if (!playing && (!motion || map?.options.hide || map?.options.solo || quick)) return
     playID = requestAnimationFrame(tick)
   }
   function tick(t) {
     playID = 0
-    if (document.hidden || document.querySelector('dialog[open]')) return
+    if (!el.isConnected || document.hidden || document.querySelector('dialog[open]')) return
     if (!quick && t - last > 29) {
       last = t
       if (playing) {
@@ -186,7 +187,7 @@ export function stage(m, el, scene, events) {
     return [...cam.unproject(...pt, height), height]
   }
   function adapt() {
-    if (!view || (el.clientWidth === w && el.clientHeight === h)) return
+    if (!el.isConnected || !view || (el.clientWidth === w && el.clientHeight === h)) return
     const base = target(),
       r = view.width / base.width
     const centred = Math.abs(view.x - base.x) + Math.abs(view.y - base.y) < 1 && Math.abs(r - 1) < 0.0001

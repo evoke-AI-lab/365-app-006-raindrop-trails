@@ -36,20 +36,24 @@ export function mins(n) {
   if (n === 20) return [3, 13, 4]
   throw new Error('Unknown lesson duration')
 }
+// In the original water-only app, 006/main meant rain. Keep that combination
+// unambiguous when the combined lab saves a new sightline response.
+const responseView = (a) => (a.id === '006' && a.view === 'main' ? 'ridge' : a.view)
 export const card = (a, answers) =>
-  JSON.stringify({ format: 'DD365-Response', version: 1, id: a.id, view: a.view, answers })
+  JSON.stringify({ format: 'DD365-Response', version: 1, id: a.id, view: responseView(a), answers })
 export const maxCard = 10000
 export const maxGroup = 50
 export function readCard(a, s) {
   if (typeof s !== 'string' || s.length > maxCard) throw new Error('Invalid size')
   const k = JSON.parse(s)
+  const legacyRain = a.id === '006' && a.view === 'rain' && k?.id === '006' && k.view === 'main'
+  const oldLab = a.id === '006' && k?.id === '002' && k.view === a.view && ['main', 'rain'].includes(a.view)
   if (
     !k ||
     Object.keys(k).sort().join('/') !== 'answers/format/id/version/view' ||
     k.format !== 'DD365-Response' ||
     k.version !== 1 ||
-    k.id !== a.id ||
-    k.view !== a.view ||
+    (!legacyRain && !oldLab && (k.id !== a.id || k.view !== responseView(a))) ||
     !Array.isArray(k.answers) ||
     k.answers.length !== 3 ||
     !k.answers.every(

@@ -12,10 +12,10 @@ export const week = [
   ],
   [
     'ridge',
-    '山脊另一面',
-    '地理',
-    '從龍脊這一邊能看見石澳嗎？',
-    '從地圖轉到山上，用剖面找出視線受阻的位置。',
+    '香港地形實驗室',
+    '地理及科學',
+    '同一條山脊怎樣遮擋視線和分隔水流？',
+    '觀察立體地形，繪畫剖面，追蹤雨滴和圈出集水區。',
     '高小至高中',
     '12–20',
     'R01',
@@ -25,7 +25,7 @@ export const week = [
     '三面砌圖',
     '數學',
     '移除兩塊積木，三面仍然相同嗎？',
-    '從三個方向觀察同一塊積木，找出第二種砌法。',
+    '試扭兩種大小的扭計骰，再從同一個模型移除積木，核對三幅投影。',
     '高小至初中',
     '10–15',
     'B01',
@@ -33,11 +33,11 @@ export const week = [
   [
     'found',
     '收買佬！',
-    '常識、科學與語文',
-    '收買佬，這次要收集甚麼？',
-    '拍下身邊的物件，再把材料連成發明圖。',
-    '小一至小六',
-    '8–25',
+    '生活與語文',
+    '小貓去野餐，要帶甚麼？',
+    '把三件物件拖進野餐籃，跟小貓一起出發。',
+    '幼稚園至小學',
+    '3–10',
     'L01',
   ],
   [
@@ -70,21 +70,18 @@ export const week = [
     '10–20',
     'F01',
   ],
-].map(([id, name, area, title, desc, grade, time, code], i) => ({
-  id,
-  name,
-  area,
-  title,
-  desc,
-  grade,
-  time,
-  code,
-  no: String(i + 1).padStart(3, '0'),
-  day: '五六日一二三四'[i],
-  date: '2027-01-0' + (i + 1),
-}))
+].map(([id, name, area, title, desc, grade, time, code], i) => {
+  // The two terrain activities share January 6. January 2 awaits its own new project.
+  const number = id === 'ridge' ? 6 : i + 1
+  return {
+    id, name, area, title, desc, grade, time, code,
+    no: String(number).padStart(3, '0'),
+    day: '五六日一二三四'[number - 1],
+    date: '2027-01-0' + number,
+  }
+})
 export const home = { id: 'index', name: '第一週 · 2027 年 1 月 1 至 7 日' }
 export const page = (id) => week.find((x) => x.id === id) || home
 // Shared first-five UI uses this export. It must read this week's labels.
 export { page as nameOf }
-export const route = (id, key = page(id).code) => id + '.html?week=1' + (key ? '#' + key : '')
+export const route = (id, key = page(id).code) => (id === 'rain' ? 'ridge' : id) + '.html?week=1' + (key ? '#' + key : '')

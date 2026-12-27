@@ -1,6 +1,6 @@
 import { bearing, dist, dryAt, skyline, mismatch, shift, field } from './engine.js'
 import { atlas, pin, ring, traceLine, label, arrow, panorama, W, ink, gold, coral } from './atlas.js'
-import { b, row, note, small, metrics, range, names, nearest, n, random } from './widgets.js'
+import { b, row, note, small, metrics, range, names, nearest, n, random, dial } from './widgets.js'
 
 export function puzzle(m, site, level) {
   const rng = random(site.x * 8 + site.y + level * 779)
@@ -53,7 +53,7 @@ export function treasure(m, site) {
   return {
     a,
     goal: '根據方位、等高線與距離，連過三題。每題在 100 米內找到寶藏便可過關。',
-    help: '正北為 0°，順時針量度。按地圖落旗，對照旗位數字，再按「挖掘」。選「提示」會逐步顯示方向與距離。',
+    help: '正北為 0°，順時針量度。按地圖落旗，再按「挖掘」。「提示」會顯示方向和距離。',
     key: names([
       ['起點 A', ink],
       ['參照點 B', coral],
@@ -80,35 +80,32 @@ export function treasure(m, site) {
       }
     },
     controls: () =>
+      `<div class="clue"><div class="reading"><h3>第 ${level} 題線索</h3><small>已找到 ${solved} 個　試掘 ${attempts.length} 次</small></div>
+       <div class="riddle">${dial(round.az)}
+        <p>從 A 出發，方位 <b>${n(round.az)}°</b>，距離約 <b>${n(round.d)} 米</b>。<br>高程約 <b>${n(round.z)} 米</b>，與 B 相距約 <b>${n(round.b)} 米</b>。</p>
+       </div></div>` +
       row(
-        b('dig', won ? '已找到' : '挖掘', { hot: true, off: !chosen || won || !dryAt(m, chosen) }),
-        b('hint', '提示 ' + hint + ' / 3', { off: hint >= 3 || won }),
+        b('dig', won ? '已找到' : '挖掘', {
+          icon: 'Shovel',
+          hot: true,
+          off: !chosen || won || !dryAt(m, chosen),
+        }),
+        b('hint', '提示 ' + hint + ' / 3', { icon: 'Lightbulb', off: hint >= 3 || won }),
         won ? b('next', '下一題', { hot: true }) : '',
       ),
     result() {
       const last = attempts.at(-1),
         [a, b] = round.anchors
-      const clue =
-        '從 A 出發，方位 ' +
-        n(round.az) +
-        '°，距離約 ' +
-        n(round.d) +
-        ' 米。寶藏高程約 ' +
-        n(round.z) +
-        ' 米，與 B 相距約 ' +
-        n(round.b) +
-        ' 米。'
       return {
         success: solved >= 3,
         html:
-          small('第 ' + level + ' 題　／　已找到 ' + solved + ' 個　／　試掘 ' + attempts.length + ' 次') +
-          note(clue) +
+          '<div class="reading"><h3>旗位讀數</h3><small>目標誤差 ≤ 100 m</small></div>' +
           metrics(
             ['A 至旗位', chosen ? n(dist(a, chosen)) + ' m' : '—'],
             ['方位', chosen ? n(bearing(a, chosen)) + '°' : '—'],
             ['旗位高程', preview()],
           ) +
-          small(
+          note(
             chosen && !dryAt(m, chosen)
               ? '請在陸地落旗。'
               : won
@@ -121,7 +118,7 @@ export function treasure(m, site) {
                     '° 再試。'
                   : chosen
                     ? '旗位距離 B 約 ' + n(dist(chosen, b)) + ' 米。'
-                    : '先觀察方位，或按提示取得一條方向線。',
+                    : '按地圖落旗。需要方向線時，按「提示」。',
           ) +
           (attempts.length > 1
             ? small(
@@ -247,8 +244,8 @@ export function photo(m, site) {
   }
   return {
     a,
-    goal: '對照目標山線，找出拍攝點，再調方向和視角。選對機位，山線誤差在 1.5° 以內便達標。',
-    help: '按 A 至 D 換機位。「朝向主峰」可先把山頂放在鏡頭中央。上圖是題目，下圖是你的取景。',
+    goal: '找出拍攝機位，調節鏡頭令山線誤差不超過 1.5°。',
+    help: '上圖是目標，下圖是取景。按 A 至 D 換機位，拖動下圖或指南針轉向。',
     key: names([
       ['鏡頭範圍', '#fff2ba'],
       ['目標山線', gold],
@@ -289,10 +286,17 @@ export function photo(m, site) {
     },
     controls: () =>
       row(...cams.map((p, i) => b('cam-' + i, 'ABCD'[i], { on: i === selected }))) +
+      '<div class="cameraControls">' +
+      dial(az, fov) +
+      '<div>' +
       range('angle', '鏡頭方位', az, 0, 359, 1, '°') +
       range('fov', '水平視角', fov, 40, 96, 1, '°') +
-      row(b('face', '朝向主峰'), b('ghost', '疊上目標', { on: show })) +
-      row(b('check', '核對機位', { hot: true }), b('next', won ? '下一題' : '換題')),
+      '</div></div>' +
+      row(
+        b('face', '朝向主峰', { icon: 'Mountain' }),
+        b('ghost', '疊上目標', { on: show, icon: 'Layers3' }),
+      ) +
+      row(b('check', '核對機位', { icon: 'Scan', hot: true }), b('next', won ? '下一題' : '換題')),
     result() {
       view()
       return {

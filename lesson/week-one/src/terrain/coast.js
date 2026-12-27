@@ -57,28 +57,51 @@ function get(i, m, repaint) {
 export const coastNames = sites.map((s) => s.name[0])
 export function coastCover(g, m) {
   const [x, y] = sites[0].at
-  const v = field({ x, y, span: 2500 }),
+  const v = field({ x: x - 210, y: y - 140, span: 2630 }),
     frame = frames[1],
     img = new Image()
-  g.drawImage(relief(m, v, 420), 0, 0)
+  const w = g.canvas.width,
+    h = g.canvas.height,
+    s = w / v.w
+  const offset = (h - w / 1.4) * 0.5
+  g.drawImage(relief(m, v, w), 0, offset)
+  // Use the same georeferencing as the split-screen exercise, clipped for the card.
+  const now = frames[4],
+    [bx, by] = v.uv([now.west, now.north])
+  const data = JSON.parse(strFromU8(unzlibSync(Uint8Array.from(atob(pack), (ch) => ch.charCodeAt(0)))))
+  g.save()
+  g.translate(bx * w, (by * w) / 1.4 + offset)
+  g.scale(s, s)
+  for (const [height, ...points] of data.p) {
+    g.fillStyle = height > 70 ? '#bc7943' : '#fff2c8'
+    g.strokeStyle = '#7c6e4a'
+    g.lineWidth = 2
+    g.beginPath()
+    g.moveTo(points[0], points[1])
+    for (let i = 2; i < points.length; i += 2) g.lineTo(points[i], points[i + 1])
+    g.closePath()
+    g.fill()
+    g.stroke()
+  }
+  g.restore()
   img.onload = () => {
-    const [u, w] = v.uv([frame.west, frame.north])
+    const [u, t] = v.uv([frame.west, frame.north])
     g.save()
     g.beginPath()
-    g.rect(0, 0, 210, 300)
+    g.rect(0, 0, w / 2, h)
     g.clip()
-    g.drawImage(img, u * 420, w * 300, (frame.spanX * 420) / v.w, (frame.spanY * 300) / v.h)
+    g.drawImage(img, u * w, (t * w) / 1.4 + offset, frame.spanX * s, frame.spanY * s)
     g.restore()
     traceLine(
       g,
       [
-        [210, 0],
-        [210, 300],
+        [w / 2, 0],
+        [w / 2, h],
       ],
       'white',
-      3,
+      4,
     )
-    pin(g, [210, 150], '↔', ink, 18)
+    pin(g, [w / 2, h / 2], '↔', ink, 26)
   }
   img.src = old1
 }
@@ -130,7 +153,7 @@ export function coast(m, idx, repaint) {
       return a
     },
     goal: guide,
-    help: '拖白色分界線比較兩幅圖。選「量距」後，分別按兩條岸線，量度兩點的水平距離。左圖年份用來記錄判讀。',
+    help: '拖動分界線比較兩圖。「量距」可選兩點，「移圖」可拖動地圖。以左圖年份記錄判讀。',
     key: names([
       ['固定觀察點', coral],
       ['手動量距', gold],
@@ -138,7 +161,11 @@ export function coast(m, idx, repaint) {
     coast: true,
     ready: () => imgs[left] && imgs[right],
     points: () => [point, ...marks],
-    handles: () => [a.v.at(split / 100, 0.5)],
+    handles: () => (mode === 0 ? [a.v.at(split / 100, 0.5)] : []),
+    canPan: () => mode === 2,
+    pan(from, to) {
+      focus([a.v.x + from[0] - to[0], a.v.y + from[1] - to[1]])
+    },
     move(p, k) {
       if (k != null) {
         split = clamp(Math.round(a.v.uv(p)[0] * 100), 0, 100)
@@ -178,15 +205,23 @@ export function coast(m, idx, repaint) {
       if (k === 'check') checked = true
     },
     controls: () =>
+      '<div class="pairs">' +
       select('left', '左圖 · 取證', left, years.slice(0, 4)) +
       select('right', '右圖 · 比較', right, years) +
+      '</div>' +
       range('split', '左圖佔比', split, 0, 100, 1, '%') +
       seg('zoom', ['全幅', '街區', '近看', '放大', '細節'], [3300, 2200, 1500, 850, 460].indexOf(span)) +
       row(
-        ...['分界線', '量距', '移圖'].map((t, i) => b('mode-' + i, t, { on: mode === i })),
-        b('center', '回圖釘'),
+        ...['分界線', '量距', '移圖'].map((t, i) =>
+          b('mode-' + i, t, { icon: ['ArrowLeftRight', 'Ruler', 'Hand'][i], on: mode === i }),
+        ),
+        b('center', '回圖釘', { icon: 'LocateFixed' }),
       ) +
-      small('記下 ' + years[left] + ' 年圖釘位置的狀態') +
+      '<div class="reading"><h3>' +
+      years[left] +
+      ' 年的圖釘位置</h3><small>已判讀 ' +
+      Object.keys(book).length +
+      ' / 4</small></div>' +
       seg('read', kinds, book[left]) +
       row(b('check', '查看證據提示', { hot: true, off: Object.keys(book).length < 2 })),
     result() {
@@ -210,7 +245,11 @@ export function coast(m, idx, repaint) {
                   current.read[0]
               : current.clue[0],
           ) +
-          small('只有香港體育館題設指定答案。其他地點以完成兩次判讀為目標，請跟同學比較證據。'),
+          small(
+            idx === 0
+              ? '先記下 1947 年的狀態，再把左圖轉為 1963 年。'
+              : '完成兩次判讀即可達標，請跟同學比較證據。',
+          ),
       }
     },
     paint(g) {
@@ -226,7 +265,7 @@ export function coast(m, idx, repaint) {
         'white',
         4,
       )
-      if (x >= 18 && x <= W - 18) pin(g, [x, 87], '↔', ink, 21)
+      if (mode === 0 && x >= 18 && x <= W - 18) pin(g, [x, 106], '↔', ink, 26)
       const p = a.pos(point)
       if (p[0] >= 0 && p[0] <= W && p[1] >= 0 && p[1] <= H) {
         g.save()
@@ -243,8 +282,8 @@ export function coast(m, idx, repaint) {
       } else label(g, '圖釘在畫面外 · 按回圖釘', W / 2, H - 54)
       if (marks.length === 2) traceLine(g, marks.map(a.pos), gold, 5)
       marks.forEach((p, k) => pin(g, a.pos(p), 'AB'[k], ink, 16))
-      if (x > 90) label(g, years[left], 66, 33, 20)
-      if (x < W - 110) label(g, years[right], W - 165, 33, 20)
+      if (x > 90) label(g, years[left], 71, 40, 23)
+      if (x < W - 142) label(g, years[right], W - 165, 40, 23)
     },
     limit:
       '地政總署九龍半島四張定位歷史地圖，與 019 使用同一批圖幅。現代示意根據 2014–15 地形和簡化建築物繪製。紅圈半徑 60 米，並非精度保證。量距是手動估算，圖面年份不能證明工程日期。',

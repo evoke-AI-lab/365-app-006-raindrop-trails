@@ -255,43 +255,89 @@ export function sunAt(m, p, day, t) {
     edge = horizon(m, p, pos.az)
   return { ...pos, edge, visible: pos.alt > 0 && pos.alt > edge.angle }
 }
+// Align playback and the two comparison strips. Allow for every sunrise
+// and sunset in the offline Observatory table, including July after 19:00.
+export const sunWindow = { start: 5 * 60, end: 20 * 60, step: 10 }
 export function sunDay(m, p, day) {
   let sum = 0,
     first,
     last
   const slots = []
-  for (let t = 0; t < 1440; t += 10) {
-    const { alt, visible } = sunAt(m, p, day, t + 5)
+  const { step } = sunWindow
+  for (let t = 0; t < 1440; t += step) {
+    const { alt, visible } = sunAt(m, p, day, t + step / 2)
     if (visible) {
-      sum += 10
+      sum += step
       first ??= t
-      last = t + 10
+      last = t + step
     }
     slots.push(alt <= 0 ? 0 : visible ? 2 : 1)
   }
   return { sum, first, last, slots }
 }
-export function shadow(m, view, day, t, w = 140, h = 100) {
-  const { alt, az } = solar(day, t),
-    tan = Math.tan(alt * D)
+// Rotate the DEM into strips parallel to the sunlight. A decreasing queue
+// keeps the highest obstruction (height minus the solar slope) in the next
+// 6 km. Interleave strips 15 m apart along each ray to match sunAt precisely
+// at every strip sample. Interpolate *clearance* before shading the display,
+// so the boundary can pass through a pixel rather than jumping a whole cell.
+export function shadow(m, view, day, t, w = 504, h = 360, subdivisions = 3) {
+  const { alt, az } = solar(day, t)
   const result = new Uint8Array(w * h),
-    dx = Math.sin(az * D),
+    shade = new Uint8Array(w * h)
+  if (alt <= 0) {
+    result.fill(2)
+    return { result, shade, w, h, night: true }
+  }
+  const spacing = 15 / subdivisions,
+    slope = Math.tan(alt * D) * spacing
+  const dx = Math.sin(az * D),
     dy = Math.cos(az * D)
+  const u0 = Math.ceil((Math.abs(dy) * view.w + Math.abs(dx) * view.h) / (2 * spacing)) + 1
+  const v0 = Math.ceil((Math.abs(dx) * view.w + Math.abs(dy) * view.h) / (2 * spacing)) + 1
+  const extent = subdivisions * Math.min(400, Math.ceil(1000 / (slope * subdivisions)))
+  const stride = 2 * v0 + 1,
+    grid = new Float32Array(stride * (2 * u0 + 1))
+  const max = new Float64Array(stride + extent),
+    index = new Int32Array(max.length)
+  for (let a = -u0; a <= u0; a++) {
+    const cx = view.x + dy * a * spacing,
+      cy = view.y - dx * a * spacing
+    const start = (a + u0) * stride
+    for (let parity = 0; parity < subdivisions; parity++) {
+      let head = 0,
+        end = 0
+      for (let k = parity - extent; k <= 2 * v0; k += subdivisions) {
+        const distance = (v0 - k) * spacing
+        const z = m.at(cx + dx * distance, cy + dy * distance) + slope * k
+        while (head < end && index[head] < k - extent) head++
+        if (!Number.isFinite(z)) {
+          if (k >= 0) grid[start + k] = -6
+          continue
+        }
+        if (k >= 0) grid[start + k] = head < end ? clamp(max[head] - z - 1.6, -6, 6) : -6
+        while (head < end && max[end - 1] <= z) end--
+        max[end] = z
+        index[end] = k
+        end++
+      }
+    }
+  }
   for (let j = 0; j < h; j++)
     for (let i = 0; i < w; i++) {
-      const [x, y] = view.at((i + 0.5) / w, (j + 0.5) / h),
-        z = m.at(x, y) + 1.6
-      let value = alt <= 0 ? 2 : 0
-      if (alt > 0)
-        for (let d = 30; d <= 6000 && z + d * tan < 1000; d += 30) {
-          if (m.at(x + dx * d, y + dy * d) > z + d * tan) {
-            value = 1
-            break
-          }
-        }
-      result[i + j * w] = value
+      const x = (((i + 0.5) / w - 0.5) * view.w) / spacing,
+        y = ((0.5 - (j + 0.5) / h) * view.h) / spacing
+      const u = u0 + dy * x - dx * y,
+        v = v0 - dx * x - dy * y
+      const p = (u | 0) * stride + (v | 0),
+        s = u - (u | 0),
+        q = v - (v | 0)
+      const near = grid[p] * (1 - q) + grid[p + 1] * q,
+        far = grid[p + stride] * (1 - q) + grid[p + stride + 1] * q
+      const margin = near * (1 - s) + far * s
+      result[j * w + i] = margin > 0 ? 1 : 0
+      shade[j * w + i] = Math.round(clamp(0.5 + margin * 0.39, 0, 1) * 255)
     }
-  return { result, w, h }
+  return { result, shade, w, h, night: false }
 }
 // The D8 tree is ordered downstream first. Assign a travel time to each
 // overland cell, then superpose equal-length rectangular rain pulses.

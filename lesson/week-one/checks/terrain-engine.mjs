@@ -68,6 +68,7 @@ test('T02 HKO transits, nighttime, and a shaded morning with sun in the afternoo
   for (const [j, day] of E.calendar.entries()) {
     assert.equal(day.date, new Date(Date.UTC(2027, 0, 1 + j)).toISOString().slice(0, 10))
     assert(day.rise < day.noon && day.noon < day.set)
+    assert(E.sunWindow.start < day.rise && day.set < E.sunWindow.end, day.date)
     near(E.solar(j, day.noon).alt, 90 - Math.abs(22.3 - E.solar(j, day.noon).dec))
   }
   for (const [j, uv] of [
@@ -88,6 +89,36 @@ test('T02 HKO transits, nighttime, and a shaded morning with sun in the afternoo
     assert.equal(d.slots.length, 144)
     assert.equal(d.sum, 10 * d.slots.filter((v) => v === 2).length)
   }
+})
+test('T02 interpolated hillshade tracks the independent 15 m horizon test, day and night', () => {
+  const view = E.field(E.sites[0])
+  const night = E.shadow(m, view, 355, 300)
+  assert(night.night && night.result.every((k) => k === 2))
+  const plain = E.shadow({ at: () => 100 }, view, 355, 480)
+  assert(plain.result.every((k) => k === 0))
+  const mask = E.shadow(m, view, 355, 480)
+  assert(mask.shade.some((v) => v > 0 && v < 255))
+  let correct = 0,
+    total = 0
+  for (const site of E.sites) {
+    const v = E.field(site)
+    for (const [day, t] of [
+      [355, 480],
+      [355, 590],
+      [355, 780],
+      [355, 1020],
+      [171, 420],
+      [171, 1030],
+    ]) {
+      const { result, w, h } = E.shadow(m, v, day, t)
+      for (let i = 193; i < w * h; i += 247) {
+        const p = v.at(((i % w) + 0.5) / w, (Math.floor(i / w) + 0.5) / h)
+        if (E.sunAt(m, p, day, t).visible === (result[i] === 0)) correct++
+        total++
+      }
+    }
+  }
+  assert(correct / total > 0.995, correct + ' / ' + total + ' agree')
 })
 test('T03 union counts cannot double count overlapping viewsheds. Each site can reach 65 percent.', () => {
   const samples = [

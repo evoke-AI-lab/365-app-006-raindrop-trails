@@ -10,7 +10,7 @@ const keys = {
   found: /^L(?:0[1-9]|1[0-2])$/,
   puppet: /^P0[1-3]$/,
   rain: /^[DMAB][0-9A-HJKMNP-TV-Z-]{3,17}$/,
-  figures: /^(?:F0[1-5]|E(?:0[1-9]|1[0-2])B?)$/,
+  figures: /^(?:F0[1-5]|E(?:0[1-9]|1[0-9]|20)B?)$/,
 }
 export function canLink(id, k) {
   if (typeof k !== 'string') return false

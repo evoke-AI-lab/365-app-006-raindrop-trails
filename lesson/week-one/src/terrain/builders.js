@@ -35,6 +35,7 @@ export function hike(m, site) {
   }
   return {
     a,
+    profile: () => r.rows,
     goal: '從 A 到山頂 B，全程不超過 ' + lengthLabel(limit) + '，最陡的 60 米坡度不超過 ' + aim + '%。',
     help: '按地圖加入轉折點，拖動白點改線。試沿等高線斜走，再比較較短的直線。',
     key: names([
@@ -108,10 +109,14 @@ export function hike(m, site) {
     },
     controls: () =>
       seg('mode', ['加轉折點', '移除點'], mode) +
-      row(b('undo', '上一步', { off: !history.length }), b('direct', '回直線'), b('save', '記下比較')) +
-      small('試用 60 米格網的參考線，再拖動轉折點改善。') +
+      row(
+        b('undo', '上一步', { icon: 'Undo2', off: !history.length }),
+        b('direct', '回直線', { icon: 'MoveRight' }),
+        b('save', save ? '更新比較' : '記下比較', { icon: 'Bookmark' }),
+      ) +
+      small('選擇參考路線後，可拖動白點改道。') +
       row(b('hint-0', '短程優先'), b('hint-1', '平衡'), b('hint-2', '緩坡優先')) +
-      (save ? row(b('recall', '取回比較線')) : ''),
+      (save ? row(b('recall', '取回比較線', { icon: 'RotateCcw' })) : ''),
     result() {
       const success = r.land && r.run <= limit && r.steep <= aim
       return {
@@ -132,7 +137,7 @@ export function hike(m, site) {
                     ? '已達標。試再縮短路線，同時保留緩坡。'
                     : '沿紅色路段加一個彎，看看最大坡度有沒有減少。'),
           ) +
-          profileChart(r.rows) +
+          profileChart(r.rows, false, r.worst) +
           small(
             '直線 ' +
               stats(baseline) +
@@ -159,7 +164,8 @@ export function hike(m, site) {
       pin(g, pos(site.top), 'B', coral, 20)
       label(g, site.name + ' · ' + n(m.at(...site.top)) + ' m', pos(site.top)[0], pos(site.top)[1] - 46)
     },
-    limit: '只按地形畫假想路線，沒有步道、封路、植被及土地用途資料。格網建議不保證最佳。切勿用來導航。',
+    limit:
+      '參考路線按 60 米格網計算，以地形畫假想路線，沒有步道、封路、植被及土地用途資料。格網建議不保證最佳。切勿用來導航。',
   }
 }
 export function tunnel(m, site) {
@@ -177,7 +183,8 @@ export function tunnel(m, site) {
   calc()
   return {
     a,
-    goal: '連起兩邊山腳。全線不能露頂，中間七成覆土至少 8 米，坡度不超過 4%。達標後再減少開挖量。',
+    profile: () => t.rows,
+    goal: '連起兩邊山腳。整條隧道須埋在地下，中間七成覆土至少 8 米，坡度不超過 4%。',
     help: '按左、右兩排的白點選入口和出口，可拖動 A 或 B。橙線為隧道中心線。',
     key: names([
       ['隧道中心線', '#ff9f43'],
@@ -210,7 +217,11 @@ export function tunnel(m, site) {
       range('portalA', '入口 A · 北至南', index[0], 0, 16) +
       range('portalB', '出口 B · 北至南', index[1], 0, 16) +
       range('depth', '兩端中心埋深', depth, 4, 24, 1, ' m') +
-      row(b('match', '找相近高度 B'), b('save', '記下比較'), save ? b('recall', '取回') : ''),
+      row(
+        b('match', '配對出口高度'),
+        b('save', save ? '更新比較' : '記下比較', { icon: 'Bookmark' }),
+        save ? b('recall', '取回') : '',
+      ),
     result() {
       const notes = []
       if (!t.valid) notes.push('穿過水域或無資料格')
@@ -250,7 +261,7 @@ export function tunnel(m, site) {
       }
     },
     paint(g) {
-      a.names(g, [t.a, t.b])
+      a.names(g, [t.a, t.b, ...t.rows.filter((_, i) => i % 25 === 0).map((r) => r.p)])
       for (const side of lines) for (const p of side) pin(g, pos(p), '', sea, 6)
       if (save) traceLine(g, [pos(save.t.a), pos(save.t.b)], 'white', 4, [7, 6])
       traceLine(g, [pos(t.a), pos(t.b)], '#ffb350', 8, [14, 6])
@@ -329,28 +340,48 @@ export function towers(m, site) {
     controls: () =>
       row(
         ...[0, 1, 2].map((i) =>
-          b('post-' + i, '塔 ' + (i + 1), { on: selected === i, off: i > posts.length }),
+          b('post-' + i, '塔 ' + (i + 1), {
+            icon: i < posts.length ? 'Radio' : i === posts.length ? 'Plus' : 'CircleDashed',
+            on: selected === i,
+            off: i > posts.length,
+          }),
         ),
       ) +
       range('height', '各塔離地高度', height, 5, 100, 5, ' m') +
       row(
-        b('peak', '放在主峰'),
+        b('peak', '放在主峰', { icon: 'Mountain' }),
         b('undo', '移走末塔', { off: !posts.length }),
         b('save', '記下比較', { off: !posts.length }),
       ),
     result() {
+      const once = ((res.reach - res.overlap) / res.total) * 100
+      const overlap = (res.overlap / res.total) * 100
+      const meter =
+        '<div class="coverage"><div class="reading"><h3>陸地通視比例</h3><b>' +
+        pct(res.percent) +
+        '</b></div>' +
+        '<div class="signalBar" role="meter" aria-label="通視比例" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' +
+        res.percent.toFixed(1) +
+        '">' +
+        '<i style="width:' +
+        once +
+        '%"></i><i style="width:' +
+        overlap +
+        '%"></i></div>' +
+        '<div class="axis"><span>0%</span><b>目標 65%</b><span>100%</span></div></div>'
       return {
         success: res.percent >= 65,
         html:
+          meter +
           metrics(
-            ['通視比例', pct(res.percent)],
+            ['可見樣點', n(res.reach)],
             ['重疊樣點', n(res.overlap)],
             ['盲區樣點', n(res.total - res.reach)],
           ) +
           note(
             info ||
               (!posts.length
-                ? '先找一個高點，再觀察山脊背後。'
+                ? '按地圖放第一座塔，再觀察山脊背後的盲區。'
                 : res.percent >= 65
                   ? '達標了。試把塔高調低，保留相同的通視比例。'
                   : '找出深色盲區，再從另一條山脊照顧它。'),
@@ -373,7 +404,17 @@ export function towers(m, site) {
         pixels[y * sample.w + x] =
           res.counts[i] > 1 ? [173, 132, 250, 180] : res.counts[i] ? [58, 255, 215, 125] : [21, 25, 56, 139]
       })
-      if (posts.length) tint(g, sample.w, sample.h, (i) => pixels[i])
+      if (posts.length) {
+        tint(g, sample.w, sample.h, (i) => pixels[i], true)
+        // The coloured dots preserve the precise sample to which a count belongs.
+        g.save()
+        for (let i = 0; i < sample.land.length; i++) {
+          const { x, y } = sample.land[i]
+          g.fillStyle = res.counts[i] > 1 ? '#d8c3ff9c' : res.counts[i] ? '#b4fff486' : '#14234366'
+          g.fillRect(x * 10 + 4, y * 10 + 4, 2, 2)
+        }
+        g.restore()
+      }
       a.names(g, posts)
       if (!posts.some((p) => dist(p, site.top) < 210)) label(g, '▲ ' + site.name, ...pos(site.top), 19, ink)
       posts.forEach((p, i) => {

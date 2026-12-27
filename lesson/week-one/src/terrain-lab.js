@@ -1,7 +1,8 @@
-// icons: Sun CloudRain TrainFront
-import { studio } from './terrain/studio.js'
+// icons: Sun CloudRain TrainFront Mountain Droplets Flag CalendarDays Database Sunrise Sunset SunMedium Moon ChartSpline Ruler ExternalLink Compass Landmark Shovel Scan Minus Plus CircleDashed
+import { studio, logo } from './terrain/studio.js'
 import { challenges } from './terrain/quest.js'
 import studioCSS from './terrain/studio.css' with { type: 'text' }
+import questCSS from './terrain/quest.css' with { type: 'text' }
 import { load as loadWater } from '../../watershed/src/data.js'
 import * as ridge from '../../first-five/src/ridge.js'
 import * as rain from '../../watershed/src/index.js'
@@ -34,6 +35,11 @@ function readGrid(data) {
 }
 const heights = readGrid(terrain)
 const app = $('#app')
+const standalone = document.documentElement.hasAttribute('data-terrain-menu')
+if (standalone) {
+  const favicon = document.querySelector('link[rel="icon"]')
+  if (favicon) favicon.href = 'data:image/svg+xml,' + encodeURIComponent(logo)
+}
 const styles = document.createElement('style')
 document.head.append(styles)
 const modes = {
@@ -42,6 +48,7 @@ const modes = {
 }
 let active,
   sharedModel,
+  mapVisited = false,
   pendingTransfer = false
 const model = () => (sharedModel ??= loadWater(heights))
 const quest = challenges(
@@ -55,18 +62,33 @@ const quest = challenges(
     pendingTransfer = false
     setAddress(active)
   },
+  questCSS,
 )
 const tasks = studio({
   css: studioCSS,
   model,
   address: setAddress,
-  back: () => setAddress(quest.active ? 'Q0' + (quest.index + 1) : active),
-  quests() {
+  back: () => {
+    mapVisited = true
+    setAddress(quest.active ? 'Q0' + (quest.index + 1) : active)
+  },
+  mapMode: () => active,
+  showMap(mode) {
+    mapVisited = true
+    if (mode !== active) switchTo(mode)
+    else setAddress(quest.active ? 'Q0' + (quest.index + 1) : active)
+  },
+  questActive: () => quest.active,
+  questScore: () => quest.score,
+  quests(close) {
     if (quest.active) {
+      close()
       quest.menu()
       return
     }
-    if (!confirm('開始七站挑戰會換上指定地點。請先另存現有地圖練習。要開始嗎？')) return
+    if (mapVisited && !confirm('開始七站挑戰會換上指定地點。請先另存現有地圖練習。要開始嗎？')) return
+    mapVisited = true
+    close()
     quest.enter(0)
   },
 })
@@ -122,6 +144,8 @@ function create(mode) {
     return item.extra
   })
   $('.mast h1').textContent = page('ridge').name
+  const badge = $('.mast .logo:not(a)')
+  if (standalone && badge) badge.innerHTML = logo
   const nav = document.createElement('nav')
   nav.className = 'terrainModes'
   nav.setAttribute('aria-label', '香港地形實驗室')
@@ -150,8 +174,9 @@ function create(mode) {
   open.className = 'terrainActivities'
   open.setAttribute('aria-haspopup', 'dialog')
   open.innerHTML = icon('LayoutGrid', 17) + '地形任務'
-  open.onclick = tasks.home
-  nav.append(open, copy)
+  open.onclick = () => tasks.home()
+  nav.prepend(open)
+  nav.append(copy)
   $('.mast').after(nav)
 }
 
@@ -212,15 +237,14 @@ function switchTo(mode, linked = false, code = '') {
   }
 }
 function route() {
-  const key =
-    location.hash.slice(1).toUpperCase() ||
-    (document.documentElement.hasAttribute('data-terrain-menu') ? 'TASKS' : '')
+  const key = location.hash.slice(1).toUpperCase() || (standalone ? 'TASKS' : '')
   if (key === 'TASKS' || /^T0[1-8]$/.test(key)) {
     if (!active) switchTo('ridge', true, 'R01')
     if (key === 'TASKS') tasks.home()
     else tasks.open(Number(key.slice(1)) - 1)
     return
   }
+  mapVisited = true
   tasks.hide()
   if (/^Q0[1-7]$/.test(key)) {
     quest.enter(Number(key.slice(1)) - 1)

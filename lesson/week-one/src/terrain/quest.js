@@ -1,3 +1,4 @@
+import { icon } from '../dom.js'
 const stages = [
   {
     site: '西灣山',
@@ -77,71 +78,16 @@ const stages = [
     fact: '7,568 格 × 225 平方米，合共約 1.70 平方公里。接下來用這片集水區挑戰三個月的供水。',
   },
 ]
-export function challenges(launch, quit) {
+export function challenges(launch, quit, css) {
   const host = document.createElement('div')
   host.id = 'terrainStages'
   const root = host.attachShadow({ mode: 'open' })
-  root.innerHTML = `<style>
-*{box-sizing:border-box}
-:host{display:block;font-family:-apple-system,BlinkMacSystemFont,"PingFang HK","Microsoft JhengHei",sans-serif;color:#123e42;background:#f4f6f0;--ink:#103d42;--green:#006b5c;--gold:#ffda76;--muted:#456467}
-button{font:inherit;font-weight:650;cursor:pointer;color:inherit;border:1px solid #c1d7cf;background:#fff;border-radius:12px;min-height:43px;padding:8px 14px;touch-action:manipulation}
-button:hover{border-color:#377a6d;background:#e9f5ef}
-button:focus-visible{outline:3px solid #e59700;outline-offset:2px}
-button:disabled{cursor:default}
-header{background:var(--ink);color:white;padding:10px clamp(10px,2vw,35px);display:flex;align-items:center;gap:16px;position:relative}
-header button{display:flex;align-items:center;gap:9px;border-color:#729696;background:transparent;white-space:nowrap}
-header button:hover{background:#24575a;border-color:#bde8df}
-#ask{background:var(--gold);border-color:transparent;color:#173b3c}
-#ask:hover{background:#ffe8a9}
-#brief{flex:1;line-height:1.48;font-size:15px}
-#brief b{color:#ffdf8a;margin-right:10px}
-#steps{display:flex;gap:4px;align-items:center}
-#steps i{width:7px;height:7px;border-radius:50%;background:#698e8d}
-#steps .done{background:#58d6ab}
-#steps .here{outline:1px solid white;outline-offset:2px;background:var(--gold)}
-[hidden]{display:none!important}
-dialog{padding:0;border:none;background:#fffef9;width:min(594px,94%);max-height:90vh;max-height:90dvh;border-radius:22px;box-shadow:0 25px 70px #001d2750;color:var(--ink);overscroll-behavior:contain}
-dialog::backdrop{background:#052d37a1}
-article{padding:clamp(18px,3.4vw,30px)}
-.top{display:flex;justify-content:space-between;gap:10px;align-items:center;color:var(--green);font-size:14px;font-weight:700}
-.top button{font-weight:600;font-size:14px;min-height:39px;padding:8px 12px}
-h1{font-size:clamp(23px,4vw,30px);line-height:1.36;margin:15px 0 9px;letter-spacing:-.025em}
-h2{font-size:19px;line-height:1.48;margin:14px 0 10px}
-p{line-height:1.62;margin:7px 0 14px}
-.small,small{font-size:14px;color:var(--muted);font-weight:480;line-height:1.5}
-small{display:block}
-.choice,.station{width:100%;display:flex;text-align:left;align-items:center;gap:13px;margin:7px 0;padding:10px 14px}
-.num{display:inline-grid;place-items:center;width:31px;height:31px;flex-shrink:0;color:#12665c;background:#e4f1ea;border-radius:50%;font-variant-numeric:tabular-nums;font-size:14px}
-.win .num,.yes .num{background:#007263;color:white}
-.station .code{margin-left:auto;color:#416364;font:600 14px ui-monospace,monospace}
-.station[aria-current=true],.yes{border-color:#11836f;background:#ebf7ee;color:#10594c}
-.no{border-color:#b95129;background:#fff1e4;color:#913915}
-.callout{padding:13px 15px;background:#e4f3ea;color:#084f43;border-radius:13px;font-size:16px;line-height:1.62;margin:13px 0}
-.callout.retry{background:#fff2db;color:#82401b}
-.action{display:flex;gap:9px;flex-wrap:wrap;margin-top:17px}
-.action button{flex:1;white-space:nowrap}
-.primary{background:var(--green);border-color:var(--green);color:white}
-.primary:hover{background:#005849;color:white}
-details{margin:14px 0 0;font-size:14px;color:var(--muted);line-height:1.6}
-summary{cursor:pointer;font-weight:650}
-.combo{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
-.combo button[aria-pressed=true]{background:var(--green);color:white;border-color:var(--green)}
-.gauge{height:50px;background:#e1eceb;border:1px solid #bdd7ce;border-radius:12px;overflow:hidden;position:relative;display:flex;align-items:center}
-.fill{height:100%;background:#8adbcf;position:absolute;top:0;left:0}
-.gauge b{position:relative;margin-left:15px}
-.ledger{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
-.ledger div{background:#eef5ef;padding:10px;border-radius:10px;line-height:1.55;font-size:14px}
-.ledger strong{display:block;font-size:17px}
-.link{border:0;background:none;font-size:14px;color:var(--green);padding:7px 0;text-decoration:underline}
-@media(max-width:850px){#steps{display:none}header{gap:10px;font-size:14px}#brief{font-size:14px}header button{padding:7px 10px}}
-@media(max-width:620px){header{display:grid;grid-template-columns:auto 1fr auto auto;padding:7px 10px;gap:5px 9px}#brief{grid-column:1/-1;grid-row:2;font-size:13px}#steps{display:flex;justify-content:center;gap:5px}header button{min-height:35px}#brief b{margin-right:5px}#ask{justify-self:end}h1{font-size:22px}.station{padding:8px;gap:9px}.station small{font-size:12px}.action button,.combo button{font-size:15px;padding:8px}.ledger div{padding:7px}.ledger strong{font-size:16px}}
-
-:host([hidden]){display:none!important} #quit{padding:5px 11px} @media (max-width:350px){#steps{visibility:hidden;max-width:10px}}</style><header>
-<button id="menu" aria-label="選擇挑戰"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 5h14M3 10h14M3 15h14"/></svg><span id="place">七站挑戰</span></button>
+  root.innerHTML = `<style>${css}</style><header>
+<button id="menu" aria-label="選擇挑戰">${icon('Waypoints', 19)}<span id="place">七站挑戰</span>${icon('ChevronDown', 16)}</button>
 <div id="brief" aria-live="polite"></div>
 <div id="steps" aria-hidden="true"></div>
 <button id="ask">答題 →</button>
-<button id="quit" aria-label="離開七站挑戰">×</button></header>
+<button id="quit" aria-label="離開七站挑戰">${icon('X', 18)}</button></header>
 <dialog aria-labelledby="title"><article></article></dialog>`
   const $ = (s) => root.querySelector(s),
     dialog = $('dialog'),
@@ -174,8 +120,11 @@ summary{cursor:pointer;font-weight:650}
   function show(title, content, tip) {
     box.innerHTML =
       '<div class="top"><span>' +
+      icon('Waypoints', 18) +
       tip +
-      '</span><button data-go="map">回地圖 ×</button></div><h1 id="title" tabindex="-1">' +
+      '</span><button data-go="map">回地圖 ' +
+      icon('X', 15) +
+      '</button></div><h1 id="title" tabindex="-1">' +
       title +
       '</h1>' +
       content
@@ -186,34 +135,25 @@ summary{cursor:pointer;font-weight:650}
   function menu() {
     const all = completed.size === stages.length
     show(
-      all ? '七站完成！' : '香港地形實驗室 · 七站挑戰',
+      all ? '七站完成！' : '七站挑戰',
       '<p>' +
-        (all
-          ? '你已追蹤水路、核對視線，還完成了三個月的供水挑戰。'
-          : '選一站，跟着地圖上方的提示操作，再按「答題」。可以自由選站。') +
+        (all ? '你已追蹤水路、核對視線，還完成了三個月的供水挑戰。' : '選一站，按地圖提示操作和答題。') +
         '</p>' +
+        '<div class="stagesTrack" aria-hidden="true">' +
+        $('#steps').innerHTML +
+        '</div>' +
         stages
           .map(
-            (t, i) =>
-              '<button class="station ' +
-              (completed.has(i) ? 'win' : '') +
-              '" data-station="' +
-              i +
-              '" aria-current="' +
-              (current === i) +
-              '"><span class="num">' +
-              (completed.has(i) ? '✓' : i + 1) +
-              '</span><span>' +
-              t.title +
-              '<small>' +
-              t.site +
-              '</small></span><span class="code">' +
-              t.code +
-              '</span></button>',
+            (
+              t,
+              i,
+            ) => `<button class="station ${completed.has(i) ? 'win' : ''}" data-station="${i}" aria-current="${current === i}">
+        <span class="num">${completed.has(i) ? icon('Check', 17) : String(i + 1).padStart(2, '0')}</span>
+        <span class="stop"><small>${t.site}</small>${t.title}</span><span class="code">${t.code}</span>${icon('ChevronRight', 16)}</button>`,
           )
           .join('') +
         '<p class="small">換站會重開地圖，請先另存繪圖。過關紀錄只留在本頁，重新載入即清除。</p><button class="link" data-go="reset">重開目前地圖</button><details><summary>資料與限制</summary>地圖、水路和題碼來自 DD365《香港地形實驗室》。地政總署地形及地名、水務署水塘界線。每格 15 米，模型未涵蓋建築物、人工引水及實際供水系統。供課堂探索，不能作導航或實地決策。第七站的雨量、收集率、庫容和需求均為假設。</details>',
-      '香港地形實驗室　／　已完成 ' + completed.size + ' 站',
+      '已完成 ' + completed.size + ' / 7 站',
     )
   }
   function question() {
@@ -281,11 +221,19 @@ summary{cursor:pointer;font-weight:650}
           total += supplied
         }
         return (
-          '<div>第 ' +
+          '<div class="' +
+          (amount == null && storage.length === i
+            ? 'pending'
+            : amount != null && supplied < amount
+              ? 'issue'
+              : '') +
+          '"><span class="month">' +
+          icon(mm ? 'CloudRain' : 'Sun', 15) +
+          '第' +
           (i + 1) +
-          ' 月 · ' +
+          '月 · ' +
           mm +
-          ' mm<strong>入水 ' +
+          ' mm</span><strong>入水 ' +
           flows[i] +
           '</strong>' +
           (supplied == null
@@ -329,6 +277,7 @@ summary{cursor:pointer;font-weight:650}
         '<div class="gauge"><div class="fill" style="width:' +
         volume / 1.2 +
         '%"></div><b>' +
+        icon('Droplets', 19) +
         (n ? '第 ' + n + ' 月末' : '起始') +
         '儲量　' +
         volume +
@@ -358,7 +307,7 @@ summary{cursor:pointer;font-weight:650}
         (passed ? '<button class="primary" data-go="menu">看成績</button>' : '') +
         '</div>' +
         '<details><summary>模擬設定與計算方法</summary>沿用薄扶林水塘的模型集水面積 1,702,800 平方米。假設收集率 60%，把面積乘以當月雨量（米）及收集率，換算至千立方米後四捨五入。雨量、庫容、供水目標均為虛構，未計蒸發或其他水源。</details>',
-      '第七站　／　薄扶林水塘 · 假設情境',
+      '薄扶林水塘 · 假設情境',
     )
   }
   $('#menu').onclick = menu
@@ -421,6 +370,9 @@ summary{cursor:pointer;font-weight:650}
     menu,
     hide,
     host,
+    get score() {
+      return completed.size
+    },
     get active() {
       return !host.hidden
     },

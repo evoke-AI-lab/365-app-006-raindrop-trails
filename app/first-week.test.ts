@@ -66,3 +66,18 @@ describe('Release and classroom handoff', () => {
     expect(Object.keys(JSON.parse(record)).sort()).toEqual(['activity','answers','format','id','version','view'])
   })
 })
+
+it('keeps the active terrain tab legible when a pointer rests over it', () => {
+  const kit = readFileSync('lesson/week-one/src/kit.css', 'utf8')
+  const sight = readFileSync('lesson/week-one/src/ridge.css', 'utf8')
+  expect(sight).toMatch(/\.sceneTabs \.wbutton\[aria-pressed='true'\]\s*\{\s*color: white;\s*background: #134651;/)
+  const base = readFileSync('lesson/first-five/src/base.css', 'utf8')
+  const oldHover = base.split('@media (hover: hover) {')[1].split('\n}')[0]
+  expect(oldHover.split('\n')[1]).toContain("[aria-pressed='true']")
+  const rules = kit.split('@media (hover: hover) {')[1].split('\n}')[0]
+  const hover = rules.split('\n').filter(line => line.includes('.wbutton') && line.includes(':hover'))
+  expect(hover.length).toBeGreaterThan(0)
+  for (const selector of hover) {
+    expect(selector).toMatch(/:not\([^)]*\[aria-pressed='true'\][^)]*\):hover/)
+  }
+})

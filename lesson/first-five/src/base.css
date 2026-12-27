@@ -172,8 +172,8 @@ button[aria-pressed='true']:not(.primary) {
   color: var(--deep);
 }
 @media (hover: hover) {
-  button:not(:disabled):not(.primary):not(.warn):hover,
-  .button:hover {
+  button:not(:disabled):not(.primary):not(.warn, [aria-pressed='true']):hover,
+  .button:not([aria-pressed='true']):hover {
     background-color: #eef4f0;
     border-color: #b5cbc3;
   }

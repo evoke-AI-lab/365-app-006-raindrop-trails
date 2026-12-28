@@ -5088,7 +5088,7 @@ export const dd365Tutorial = {
     "tips": {
       "map": [
         "找出 A 和 B",
-        "在平面圖找出兩個端點。拖動一個端點就能改變剖面線，也可沿用原來的位置。"
+        "拖動 A 或 B 改變剖面線，或保留目前位置。先猜一猜，兩點之間能否互相看見？"
       ],
       "sketch": [
         "畫出預測的山形",
@@ -5196,7 +5196,7 @@ export const dd365Tutorial = {
       ],
       "draw": [
         "圈出集水區",
-        "沿山脊畫出包圍 P 上游的範圍。可撤銷上筆，保留其他部分。"
+        "先找出 P，沿山脊圈出它的上游範圍。需要更多空間時，可收起教學。"
       ],
       "grade": [
         "比對邊界",
@@ -5217,6 +5217,30 @@ export const dd365Tutorial = {
       "leave": [
         "返回探索",
         "按「返回探索」繼續操作地圖。如果想先保留結果，請在離開前儲存。"
+      ],
+      "planFirst": [
+        "先切換至平面圖",
+        "按「平面」找出 A 和 B。立體圖可以轉動視角，平面圖可以移動端點。"
+      ],
+      "gauge": [
+        "找出觀察點 P",
+        "找出 P 和着色的範圍。想一想，雨落在哪些地方，水才會流經 P？"
+      ],
+      "upstream": [
+        "看看上游面積",
+        "讀取上游面積，猜一猜 P 移到下一格時，面積會怎樣改變。"
+      ],
+      "observeP": [
+        "移動觀察點",
+        "沿河移動滑桿，看看 P 的位置和上游面積有甚麼變化。找出面積突然增加的位置。"
+      ],
+      "drawSmall": [
+        "尋找較大的集水區",
+        "這裏的範圍太小。把 P 沿河移到下游，直至「自己圈一次」可以使用。"
+      ],
+      "drawReady": [
+        "試圈集水區",
+        "按「自己圈一次」嘗試畫出邊界，或按教學的「下一步」繼續探索。"
       ]
     }
   },
@@ -5237,7 +5261,7 @@ export const dd365Tutorial = {
     "tips": {
       "map": [
         "Find A and B",
-        "Locate the two endpoints in plan view. Drag either end to change the section, or keep the current line."
+        "Drag either endpoint to change the line, or keep this pair. Can the two points see each other?"
       ],
       "sketch": [
         "Sketch the profile",
@@ -5345,7 +5369,7 @@ export const dd365Tutorial = {
       ],
       "draw": [
         "Trace the catchment",
-        "Trace the ridges around the land upstream of P. Undo the last stroke to correct it."
+        "Find P and trace the ridges around its upstream area. Collapse the guide if you need more room."
       ],
       "grade": [
         "Compare the boundaries",
@@ -5366,6 +5390,30 @@ export const dd365Tutorial = {
       "leave": [
         "Return to exploration",
         "Use the back button to explore again. Save a result before leaving if you want to keep it."
+      ],
+      "planFirst": [
+        "Switch to the plan view",
+        "Choose Plan to locate A and B. Drag in 3D to rotate the view or use the plan to move the endpoints."
+      ],
+      "gauge": [
+        "Find observation point P",
+        "Find P and the shaded area. Where could rain fall and then flow through P?"
+      ],
+      "upstream": [
+        "Check the upstream area",
+        "Read the upstream area and predict what will happen if P moves one cell downstream."
+      ],
+      "observeP": [
+        "Move the observation point",
+        "Move the slider along the stream. Find a place where the upstream area increases sharply."
+      ],
+      "drawSmall": [
+        "Find a larger catchment",
+        "The current area is too small. Move P downstream until the drawing control becomes available."
+      ],
+      "drawReady": [
+        "Try drawing a catchment",
+        "Choose the drawing activity to trace the boundary, or choose Next in the guide to keep exploring."
       ]
     }
   }

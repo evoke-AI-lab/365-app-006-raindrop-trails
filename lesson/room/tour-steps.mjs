@@ -113,6 +113,10 @@ const tracks = {
     "steps": [
       [
         [
+          "gauge",
+          "#lab.basin .terrain .dropLabels, #lab.basin .terrain .front, #lab.basin .terrain"
+        ],
+        [
           "water",
           ".terrain .dropLabels"
         ],
@@ -126,6 +130,10 @@ const tracks = {
         ]
       ],
       [
+        [
+          "upstream",
+          "#lab.basin #catchmentHint, #lab.basin .reachKey"
+        ],
         [
           "shift",
           "#steps"
@@ -141,11 +149,23 @@ const tracks = {
       ],
       [
         [
+          "observeP",
+          "#lab.basin #probe"
+        ],
+        [
           "basin",
           "[data-act=catchment]"
         ]
       ],
       [
+        [
+          "drawReady",
+          "#lab.basin [data-act=drawTask]:not(:disabled)"
+        ],
+        [
+          "drawSmall",
+          "#lab.basin [data-act=drawTask]:disabled"
+        ],
         [
           "point",
           "#probe"
@@ -178,6 +198,14 @@ const tracks = {
     "id": "sight",
     "steps": [
       [
+        [
+          "planFirst",
+          "[data-w=scope][data-v=plan][aria-pressed=false]"
+        ],
+        [
+          "planFirst",
+          "[data-do=flatMap][aria-pressed=false]"
+        ],
         [
           "map",
           "#mapPane"

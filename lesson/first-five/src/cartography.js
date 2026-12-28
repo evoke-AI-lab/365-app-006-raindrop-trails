@@ -161,7 +161,7 @@ export function mapOverlay(
   places,
   pf,
   cursor = null,
-  { small = false, paper = false, quick = false } = {},
+  { small = false, paper = false, quick = false, insetZoom = false } = {},
 ) {
   const k = small ? 1.65 : 1
   const a = project(...pf.a, pf.start - pf.aboveA),
@@ -231,8 +231,9 @@ export function mapOverlay(
   }
   const foot = s.relief ? '立體高度 × ' + s.lift : '等高距 ' + s.contour + ' m'
   const textWidth = 188 * k
-  card(g, W - textWidth - 18 * k, H - 61 * k, textWidth, 43 * k, s.relief ? '#0c3531db' : '#ffffffdf', 9 * k)
-  label(g, foot, W - 18 * k - textWidth / 2, H - 39 * k, s.relief ? '#fff' : ink, 20 * k)
+  const centre = insetZoom && !s.relief ? W / 2 : W - 18 * k - textWidth / 2
+  card(g, centre - textWidth / 2, H - 61 * k, textWidth, 43 * k, s.relief ? '#0c3531db' : '#ffffffdf', 9 * k)
+  label(g, foot, centre, H - 39 * k, s.relief ? '#fff' : ink, 20 * k)
   return { a, b }
 }
 export function graphScale(width, height, pf, data, small = false) {

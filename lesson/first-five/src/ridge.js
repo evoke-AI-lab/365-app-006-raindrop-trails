@@ -232,7 +232,12 @@ function base(fast = false, angle = s.tilt, bearing = s.bearing) {
   map.getContext('2d').putImageData(data, 0, 0)
 }
 function trace(quick = false) {
-  handles = mapOverlay(overlay.getContext('2d'), s, ground, project, places, pf, cursor, { small, quick })
+  handles = mapOverlay(overlay.getContext('2d'), s, ground, project, places, pf, cursor, {
+    small,
+    quick,
+    // At this breakpoint ridge.css moves #mapZoom to the bottom right.
+    insetZoom: matchMedia('(max-width: 640px)').matches,
+  })
 }
 function chartDraw() {
   if (!chart.clientWidth || !pf) return

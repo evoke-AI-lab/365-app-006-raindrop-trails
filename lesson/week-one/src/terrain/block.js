@@ -3,6 +3,7 @@
 // The ground texture and markers can change without reprojecting the terrain.
 import { W, H, canvas, relief, line, label, pin, ink, coral, gold } from './atlas.js'
 import { D, clamp, dist } from './engine.js'
+import { covers, paintTowerTags, towerTags } from './tower-labels.js'
 import { id, LAKE, xy } from '../../../watershed/src/grid.js'
 const cache = new WeakMap()
 const TW = 1008,
@@ -217,21 +218,35 @@ function annotations(g, tool, data, small, inspection, study) {
       pin(g, p, '', coral, 7)
     }
   }
-  for (const [p, key, fill, dy] of marks) {
-    const base = proj(p),
-      top = proj(p, dy)
-    if (dy) tower(g, base, top)
-    let tag = [top[0], top[1] - r - 16]
-    if (taken.some((t) => dist(t.tag, tag) < 2 * r + 6)) tag = [top[0], top[1] + r + 17]
-    line(g, [top, tag], 'white', 3.8)
-    line(g, [top, tag], ink, 1.8)
-    pin(g, top, '', fill, 4.8)
-    pin(g, tag, key, fill, r)
-    taken.push({ tag, p })
+  if (tool.hasPosts) {
+    const entries = marks.map(([p, key, fill, dy], index) => {
+      const point = proj(p, dy)
+      if (dy) tower(g, proj(p), point)
+      return { p, point, key, fill, index, elevation: dy ? Math.round(m.at(...p)) + ' m' : '' }
+    })
+    const tags = towerTags(entries, small, [
+      { x: W - 65, y: 63, w: 134, h: 134 },
+      { x: W / 2, y: H - 22, w: W, h: 60 },
+    ])
+    paintTowerTags(g, tags)
+    for (const box of tags) taken.push({ tag: [box.x, box.y], p: box.p, box })
+  } else {
+    for (const [p, key, fill, dy] of marks) {
+      const base = proj(p),
+        top = proj(p, dy)
+      if (dy) tower(g, base, top)
+      let tag = [top[0], top[1] - r - 16]
+      if (taken.some((t) => dist(t.tag, tag) < 2 * r + 6)) tag = [top[0], top[1] + r + 17]
+      line(g, [top, tag], 'white', 3.8)
+      line(g, [top, tag], ink, 1.8)
+      pin(g, top, '', fill, 4.8)
+      pin(g, tag, key, fill, r)
+      taken.push({ tag, p })
+    }
   }
   if (site.top) {
     const p = proj(site.top)
-    if (!taken.some((t) => Math.abs(t.tag[0] - p[0]) < 108 && Math.abs(t.tag[1] - p[1]) < 88)) {
+    if (!taken.some((t) => Math.abs(t.tag[0] - p[0]) < (t.box ? 185 : 108) && Math.abs(t.tag[1] - p[1]) < (t.box ? 120 : 88))) {
       const end = [p[0], Math.max(36, p[1] - 56)]
       line(g, [p, end], 'white', 2.8)
       pin(g, p, '', ink, 5)
@@ -282,10 +297,13 @@ export function paintBlock(g, tool, view, small, fast, inspection) {
   annotations(g, tool, data, small, inspection, view.study)
   compass(g, orbit, small)
 }
+export function towerIndexAt(a, q) {
+  return cache.get(a)?.anchors?.find((t) => t.box && covers(t.box, q))?.box.index ?? -1
+}
 export function groundPoint(a, q) {
   const data = cache.get(a)
   if (!data) return null
-  const pin = data.anchors.find((t) => dist(t.tag, q) < 24)
+  const pin = data.anchors.find((t) => t.box ? covers(t.box, q) : dist(t.tag, q) < 24)
   if (pin) return pin.p
   const { cam, hits } = data.scene
   const x = Math.floor((q[0] * cam.w) / W),

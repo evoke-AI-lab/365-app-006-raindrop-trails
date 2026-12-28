@@ -1,8 +1,9 @@
 import { sheet, button as btn, download, esc } from './ui.js'
 import { credit, caution } from './elevation.js'
 import { xy, cellArea, EVEN, FILL } from './grid.js'
-import { questionCode } from './practice.js'
-import { codeBlock } from './dialogs.js'
+import { canDraw } from './practice.js'
+import { labText } from '../../text.js'
+import { smallCatchment } from './advice.js'
 const csvField = (x) => '"' + String(x).replaceAll('"', '""') + '"'
 export function exportCSV(m, s) {
   const legs = s.p.legs
@@ -57,22 +58,25 @@ import { sheets } from './sheets.js'
 function item(action, title, sub, icon) {
   return `<button class="menuItem" data-act="${action}">${svg(icon, 22)}<span>${esc(title)}<small>${esc(sub)}</small></span>${svg('ChevronRight', 16)}</button>`
 }
-export function outputActions(m, lab, view) {
+export function outputActions(m, lab, view, offeredSnapshot) {
   const { s } = lab
-  const code = () =>
-    questionCode(
-      s.p,
-      s.tab === 'basin' ? 'AB'[s.active] : s.task === 'meet' ? 'M' : 'D',
-      s.tab === 'basin' ? s.gauge.point : null,
-    )
-  const printable = () => s.tab !== 'basin' || s.gauge.size >= 8
+  const printable = () => s.tab !== 'basin' || canDraw(s.gauge)
   // Direct browser printing always starts with a blank student worksheet.
   // The explicit export buttons prepare their own one-off page selection.
   window.addEventListener('beforeprint', () => {
-    if ($('#lab') && !$('#paper').childElementCount) sheets(m, s, 'student', s.tab === 'basin' && printable())
+    const paper = $('#paper')
+    if (!$('#lab') || paper.childElementCount) return
+    const board = $('.projector[open]')
+    const draw = board ? board.dataset.lessonType === 'draw' : s.tab === 'basin'
+    if (draw && !canDraw(s.gauge)) {
+      paper.innerHTML = `<section class="page"><h1>${labText('labAttention')}</h1><p>${labText('labNoPrint')}</p><p>${esc(smallCatchment(s))}</p></section>`
+      return
+    }
+    sheets(m, s, 'student', draw)
   })
   window.addEventListener('afterprint', () => $('#paper').replaceChildren())
   function ready(kind, b) {
+    if (!printable()) return
     b?.closest('dialog')?.close()
     sheets(m, s, kind, s.tab === 'basin')
     // Keep the generated pages available to print preview on WebKit even
@@ -93,7 +97,10 @@ export function outputActions(m, lab, view) {
       },
     )
     $('.poster', d).src = c.toDataURL('image/png')
-    $('[data-act="png"]', d).onclick = () => download(filename, decodePNG($('.poster', d).src), 'image/png')
+    $('[data-act="png"]', d).onclick = () => {
+      download(filename, decodePNG($('.poster', d).src), 'image/png')
+      if (s.task && s.answer) offeredSnapshot()
+    }
   }
   return {
     outputs() {
@@ -109,22 +116,21 @@ export function outputActions(m, lab, view) {
       const csv = item('csv', '逐格水路數據', '座標、高程、水路距離及上游面積 · CSV', 'Sheet')
       const print = item(
         'student',
-        '學生工作紙',
+        '個人練習紙',
         'A4 · ' + (basin ? '只圈 P 的上游' : label) + '，隱藏水路和解答',
         'FileText',
       )
-      const key = item('teacher', '教師參考', 'A4 · 同一幅圖附答案和解說', 'ClipboardCheck')
-      const both = item('both', '工作紙連教師參考', '分開兩頁列印，亦可以另存 PDF', 'Printer')
+      const key = item('teacher', '解題參考', 'A4 · 同一幅圖附答案和解說', 'ClipboardCheck')
+      const both = item('both', '練習紙連解說', '分開兩頁列印，亦可以另存 PDF', 'Printer')
       const menu =
         (!locked ? pic : '') +
         (printable()
           ? print + (!s.task ? key + both : '')
-          : '<p class="note">P 的上游格太少，請先將 P 移向下游，再印圈圖練習。</p>') +
+          : '<p class="note">' + esc(smallCatchment(s)) + '</p>') +
         (!locked ? csv : '')
       sheet(
         '匯出',
-        `<h3>${esc(s.site.name)} · ${basin ? '觀察點 P' : '兩滴雨'}</h3><div class="outmenu">${menu}</div>${codeBlock(code())}
-    <p class="note">${!s.task && !basin ? '在「課堂挑戰」輸入這組號碼，可重現兩個落點。如需先隱藏答案，請在「課堂挑戰」取得題號。' : '使用相同版本，在「課堂挑戰」輸入題號即可重新作答。'} 題號不包含作答內容。</p>`,
+        `<h3>${esc(s.site.name)} · ${basin ? '觀察點 P' : '兩滴雨'}</h3><div class="outmenu">${menu}</div>`,
       )
     },
     csv(b) {

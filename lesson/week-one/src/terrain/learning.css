@@ -310,6 +310,16 @@
 .reason {
   padding-top: 15px;
 }
+.writingCount {
+  margin-top: 4px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: end;
+  color: var(--dim);
+}
+.writingCount strong {
+  color: #914207;
+}
 .creditNote {
   font-size: 13px;
   color: var(--dim);

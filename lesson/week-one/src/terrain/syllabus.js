@@ -1,5 +1,6 @@
 // Original map-reading exercises. Categories differentiate syllabus content
 // from applications of a method. The examples use each student's current data.
+import { labText } from '../../../text.js'
 import { sunPrecision } from './criteria.js'
 import { comparison } from './instruments.js'
 import { bearing, gridRef, calendar, dist } from './engine.js'
@@ -44,7 +45,7 @@ export const topics = [
   [
     '延伸探究',
     '山脊與通視',
-    '從等高線預測山脊的遮擋，再用橫切面核對。',
+    labText('labSignalGoal'),
     '塔頂和接收點之間的視線是一條直線。只要有一處地面高於這條線，兩點便不能直接通視。',
     'contours',
   ],
@@ -144,7 +145,7 @@ function question(i, tool) {
     const difference = near || '兩者相差約 ' + gap.toFixed(decimals) + ' m。'
     return {
       intro: `${s.preview ? '主峰試算' : '塔 ' + (s.source + 1)}至 P 相距 ${end} m。距塔 ${d} m 的 X 點地面高 ${g} m，視線高 ${ray} m。${near}`,
-      ask: 'X 是視線與地形淨空最小的位置。P 能看見塔頂嗎？',
+      ask: labText('labRayQuestion'),
       ...one(
         ['能，沿線沒有地形高於視線', '不能，沿線有地形高於視線', '要知道電波頻率才可判斷通視'],
         s.clear ? 0 : 1

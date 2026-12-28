@@ -552,3 +552,12 @@
     scroll-margin-top: calc((100vw - 2 * var(--gutter)) * 0.7143 + 105px);
   }
 }
+@media (max-width: 868px) and (min-height: 556px) {
+  .tool:not(.expanded) #body.scrollMap :is(.board, .shot) {
+    position: relative;
+    top: auto;
+  }
+  .tool #body.scrollMap .panel :where(button, input, select, textarea, .plot) {
+    scroll-margin-top: 12px;
+  }
+}

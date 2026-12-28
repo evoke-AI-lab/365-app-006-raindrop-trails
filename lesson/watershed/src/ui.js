@@ -20,7 +20,7 @@ export function sheet(title, body, { cls = '', foot = '', bind, close } = {}) {
   const d = document.createElement('dialog')
   d.className = cls
   d.setAttribute('aria-label', title)
-  d.innerHTML = `<header><h2>${esc(title)}</h2>${button('dismiss', '關閉', 'X', 'square plain')}</header><div class="content">${body}</div>${foot ? '<footer>' + foot + '</footer>' : ''}`
+  d.innerHTML = `<header><h2>${esc(title)}</h2>${button('dismiss', '關閉', 'X', 'square plain')}</header><div class="content" tabindex="0" role="region" aria-label="${esc(title)}">${body}</div>${foot ? '<footer>' + foot + '</footer>' : ''}`
   d.addEventListener(
     'close',
     () => {

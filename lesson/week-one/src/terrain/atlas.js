@@ -356,6 +356,7 @@ export function frame(g, atlas, put, show = true, compact = false, view = {}) {
   g.scale(zoom, zoom)
   g.translate(-x, -y)
   const chart = view.lens === 'contours'
+  let gridLabels = []
   atlas.base(g, chart ? 'contours' : style)
   if (show && (chart || (style !== 'plain' && view.labels))) {
     contourInk(g, atlas, view, compact, view.omit || [])
@@ -363,11 +364,11 @@ export function frame(g, atlas, put, show = true, compact = false, view = {}) {
       g.save()
       g.translate(x, y)
       g.scale(1 / zoom, 1 / zoom)
-      gridInk(g, atlas, view, compact)
+      gridLabels = gridInk(g, atlas, view, compact)
       g.restore()
     }
   }
-  put(g)
+  put(g, gridLabels)
   g.restore()
   if (!view.paired) decorate(g, atlas.v, show && (chart || style !== 'plain'), compact, zoom)
   g.restore()

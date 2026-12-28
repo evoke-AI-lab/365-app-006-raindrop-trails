@@ -1,7 +1,5 @@
 // Local A4 fallback for web views that cannot open a system print dialog.
-// A returned worksheet also carries a bounded copy of the visible answers and
-// bilingual prompt as passive ASCII comments. No project or executable PDF objects.
-// The HTML download and system print route retain selectable text.
+import { textLayer } from './pdf-text.mjs'
 const W = 595,
   H = 842,
   margin = 42,
@@ -9,7 +7,8 @@ const W = 595,
 const dark = '#132940',
   muted = '#38536d'
 
-export function imagePDF(images, record = '') {
+export function imagePDF(images, rows = [], lang = 'zh-HK') {
+  const layer = rows.length === images.length ? textLayer(rows, H, 3 + 3 * images.length, lang) : null
   // Offsets must be byte counts. PDF syntax is ASCII, JPEGs stay binary.
   const offsets = [0],
     chunks = []
@@ -29,27 +28,21 @@ export function imagePDF(images, record = '') {
     add('endobj\n')
   }
   add('%PDF-1.4\n')
-  if (record) {
-    const payload = encodeURIComponent(record)
-    if (payload.length > 32000) throw Error('Response too large')
-    add('%DD365-Response ' + payload.length + '\n')
-    for (let i = 0; i < payload.length; i += 180) add('%' + payload.slice(i, i + 180) + '\n')
-  }
-  object(1, '/Type /Catalog /Pages 2 0 R')
+  object(1, '/Type /Catalog /Pages 2 0 R' + (layer?.catalog || ''))
   object(
     2,
-    '/Type /Pages /Count ' + images.length + ' /Kids [' + images.map((_, i) => 4 + 2 * i + ' 0 R').join(' ') + ']'
+    '/Type /Pages /Count ' + images.length + ' /Kids [' + images.map((_, i) => 3 + 3 * i + ' 0 R').join(' ') + ']'
   )
-  object(3, '', new Blob(['q ' + W + ' 0 0 ' + H + ' 0 0 cm /Sheet Do Q\n']))
   images.forEach((image, i) => {
-    const id = 4 + 2 * i
+    const id = 3 + 3 * i
     object(
       id,
       '/Type /Page /Parent 2 0 R /MediaBox [0 0 ' +
         W +
         ' ' +
         H +
-        '] /Contents 3 0 R /Resources << /XObject << /Sheet ' +
+        '] /Contents ' + (id + 2) + ' 0 R' + (layer ? ' /StructParents ' + i : '') +
+        ' /Resources <<' + (layer?.resources || '') + ' /XObject << /Sheet ' +
         (id + 1) +
         ' 0 R >> >>'
     )
@@ -62,11 +55,16 @@ export function imagePDF(images, record = '') {
         ' /BitsPerComponent 8 /ColorSpace /DeviceRGB /Filter /DCTDecode',
       image
     )
+    object(id + 2, '', new Blob([
+      '/Artifact BMC q ' + W + ' 0 0 ' + H + ' 0 0 cm /Sheet Do Q EMC\n',
+      layer?.streams[i] || '',
+    ]))
   })
+  for (const item of layer?.objects || []) object(...item)
   const xref = size
   add('xref\n0 ' + offsets.length + '\n0000000000 65535 f \n')
   for (const pos of offsets.slice(1)) add(String(pos).padStart(10, '0') + ' 00000 n \n')
-  add('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n')
+  add('trailer\n<< /Size ' + offsets.length + ' /Root 1 0 R' + (layer?.info || '') + ' >>\nstartxref\n' + xref + '\n%%EOF\n')
   return new Blob(chunks, { type: 'application/pdf' })
 }
 
@@ -103,7 +101,7 @@ export function lines(ctx, value, width) {
   return result
 }
 
-export async function sheetPDF(root, accent, record = '') {
+export async function sheetPDF(root, accent, lang = root.lang) {
   const logo = root.querySelector('header img'),
     icon = root.querySelector('.name img')
   await Promise.all([logo.decode(), icon.decode()])
@@ -112,12 +110,25 @@ export async function sheetPDF(root, accent, record = '') {
   canvas.height = H * scale
   const g = canvas.getContext('2d', { alpha: false })
   g.scale(scale, scale)
-  const pages = []
+  const pages = [], rows = []
+  let fontSize, visible
   const text = (host, key) => host.querySelector(key).textContent
   const font = (size, bold = false, ink = dark) => {
+    fontSize = size
     g.fillStyle = ink
     g.font = (bold ? '700 ' : '400 ') + size + 'px system-ui,"PingFang HK",sans-serif'
     g.textBaseline = 'top'
+  }
+  function writeLine(value, x, top, limit = Infinity, role = 'P') {
+    const width = Math.min(g.measureText(value).width, limit)
+    if (value && width) {
+      visible.push({
+        value, x: g.textAlign === 'right' ? x - width : x, top, size: fontSize, width, role,
+        advances: Array.from(value, (char) => 1000 * g.measureText(char).width / fontSize),
+      })
+    }
+    if (Number.isFinite(limit)) g.fillText(value, x, top, limit)
+    else g.fillText(value, x, top)
   }
   let y
   const line = (from = margin) => {
@@ -125,12 +136,13 @@ export async function sheetPDF(root, accent, record = '') {
     g.fillRect(from, y, W - margin - from, 0.7)
   }
   const start = () => {
+    visible = []
     g.fillStyle = 'white'
     g.fillRect(0, 0, W, H)
     g.drawImage(logo, margin, margin, 87, (87 * logo.naturalHeight) / logo.naturalWidth)
     font(11, true, accent)
     g.textAlign = 'right'
-    g.fillText(text(root, 'header b') + '   /   ' + (pages.length + 1), W - margin, margin + 4)
+    writeLine(text(root, 'header b') + '   /   ' + (pages.length + 1), W - margin, margin + 4)
     g.textAlign = 'left'
     y = margin + 32
     line()
@@ -138,12 +150,12 @@ export async function sheetPDF(root, accent, record = '') {
     g.drawImage(icon, margin, y, 43, 43)
     const spans = root.querySelectorAll('.name span')
     font(10, false, muted)
-    g.fillText(spans[0].textContent, margin + 55, y)
+    writeLine(spans[0].textContent, margin + 55, y)
     font(19, true)
-    g.fillText(text(root, 'h1'), margin + 55, y + 17, W - 2 * margin - 55)
+    writeLine(text(root, 'h1'), margin + 55, y + 17, W - 2 * margin - 55, 'H1')
     if (spans[1]) {
       font(10, false, muted)
-      g.fillText(spans[1].textContent, margin + 55, y + 44)
+      writeLine(spans[1].textContent, margin + 55, y + 44)
       y += 15
     }
     y += 59
@@ -152,6 +164,7 @@ export async function sheetPDF(root, accent, record = '') {
     const jpg = await new Promise((ok) => canvas.toBlob(ok, 'image/jpeg', 0.94))
     if (jpg?.type !== 'image/jpeg') throw Error('JPEG unavailable')
     pages.push(jpg)
+    rows.push(visible)
   }
   const fit = async (height) => {
     if (y + height <= H - margin) return
@@ -162,50 +175,35 @@ export async function sheetPDF(root, accent, record = '') {
     width = W - margin - left
   try {
     start()
-    const footer = root.querySelector('footer'),
-      svg = footer.querySelector('svg')
-    const footHeight = svg ? 100 : 68
+    const footer = root.querySelector('footer')
+    const footHeight = 68
     const sections = Array.from(root.querySelectorAll('article'), (article) => {
-      const response = article.querySelector('p')
       font(13, true)
       const prompt = lines(g, text(article, 'strong'), width)
       font(11)
-      const answer = response ? lines(g, response.textContent, width) : null
-      return { article, prompt, answer }
+      const guidance = lines(g, text(article, 'p'), width)
+      return { article, prompt, guidance }
     })
-    // Allocate the unused space above the footer to the pupils' writing lines.
-    const textHeight = sections.reduce((n, s) => n + 45 + 18 * s.prompt.length, 0)
-    const gap = Math.min(
-      36,
-      Math.max(21, Math.floor((H - margin - footHeight - y - textHeight) / (sections.length * 3)))
-    )
-    for (const { article, prompt, answer } of sections) {
-      await fit(45 + 18 * prompt.length + (answer ? 5 + 16 * Math.min(answer.length, 12) : gap * 3))
+    for (const { article, prompt, guidance } of sections) {
+      await fit(50 + 18 * prompt.length + 16 * Math.min(guidance.length, 12))
       line()
       y += 13
       font(17, true, accent)
-      g.fillText(text(article, 'b'), margin, y)
+      writeLine(text(article, 'b'), margin, y)
       font(10, false, muted)
-      g.fillText(text(article, 'span'), left, y)
+      writeLine(text(article, 'span'), left, y, width, 'H2')
       y += 16
       font(13, true)
       for (const row of prompt) {
-        g.fillText(row, left, y)
+        writeLine(row, left, y)
         y += 18
       }
-      if (answer) {
-        y += 5
-        for (const row of answer) {
-          await fit(16)
-          font(11)
-          g.fillText(row, left, y)
-          y += 16
-        }
-      } else {
-        for (let n = 0; n < 3; n++) {
-          y += gap
-          line(left)
-        }
+      y += 5
+      for (const row of guidance) {
+        await fit(16)
+        font(11)
+        g.fillText(row, left, y)
+        y += 16
       }
       y += 16
     }
@@ -226,11 +224,11 @@ export async function sheetPDF(root, accent, record = '') {
       y += 13
       for (const item of notes) {
         font(11, true, accent)
-        g.fillText(item.title, margin + 15, y)
+        writeLine(item.title, margin + 15, y, W - 2 * margin - 30, 'H2')
         y += 17
         font(11)
         for (const line of item.rows) {
-          g.fillText(line, margin + 15, y)
+          writeLine(line, margin + 15, y)
           y += 16
         }
         y += 10
@@ -241,35 +239,25 @@ export async function sheetPDF(root, accent, record = '') {
     line()
     y += 12
     font(10, true)
-    const qrTop = y
     for (const row of lines(
       g,
       text(footer, 'b') + footer.querySelector('b').nextSibling.textContent,
-      W - 2 * margin - (svg ? 95 : 0)
+      W - 2 * margin
     )) {
-      g.fillText(row, margin, y)
+      writeLine(row, margin, y)
       y += 14
     }
     font(10, false, muted)
-    const link = footer.querySelector('a')
     for (const row of lines(
       g,
-      text(footer, 'p') + (link ? '   ' + link.textContent + ' →' : ''),
-      W - 2 * margin - (svg ? 95 : 0)
+      text(footer, 'p'),
+      W - 2 * margin
     )) {
-      g.fillText(row, margin, y + 4)
+      writeLine(row, margin, y + 4)
       y += 14
     }
-    if (svg) {
-      // Preserve the QR quiet zone and integer pixel size across both engines.
-      const cells = svg.viewBox.baseVal.width,
-        unit = Math.floor((82 * scale) / cells)
-      g.setTransform(unit, 0, 0, unit, (W - margin) * scale - unit * cells, qrTop * scale)
-      g.fillStyle = dark
-      g.fill(new Path2D(svg.querySelector('path:last-child').getAttribute('d')))
-    }
     await flush()
-    return imagePDF(pages, record)
+    return imagePDF(pages, rows, lang)
   } finally {
     canvas.width = canvas.height = 0
   }

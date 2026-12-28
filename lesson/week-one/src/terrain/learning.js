@@ -1,4 +1,6 @@
 import { icon } from '../dom.js'
+import { labText } from '../../../text.js'
+import { studyDraft, saveToNotebook, writingCount } from './study-drafts.js'
 import { sketchModel, sketchFor, sketchResult } from './sketch.js'
 import { esc } from './widgets.js'
 import { topics, sources, exercise, mark } from './syllabus.js'
@@ -41,6 +43,11 @@ const proofName = {
   dial: '量角器',
   pair: '並排地圖',
 }
+function writingField(key, label, placeholder, limit) {
+  return `<textarea data-writing="${key}" aria-label="${esc(label)}" aria-describedby="${key}Count"
+    rows="3" maxlength="${limit}" placeholder="${esc(placeholder)}"></textarea>
+    <div id="${key}Count" class="writingCount"><span></span><strong role="status"></strong></div>`
+}
 function input(q, s) {
   if (q.mode === 'choice')
     return `<div class="answers" role="group" aria-labelledby="ask">${q.labels
@@ -80,19 +87,7 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
     if (tool.coast) tool.practicePair(true)
     q = exercise(i, tool)
     const model = [0, 2, 6].includes(i) ? sketchModel(tool.evidence()) : null
-    const key =
-      q.intro +
-      '/' +
-      q.ask +
-      '/' +
-      q.answer +
-      '/' +
-      (q.supplement?.data || '') +
-      '/' +
-      (model?.points.map((r) => r.p.join(',')).join('/') || '')
-    if (session.quiz?.key !== key)
-      session.quiz = { key, answer: '', checked: false, shown: false, note: '', application: '' }
-    state = session.quiz
+    state = studyDraft(session, q, model, i === 0 ? tool.points() : null)
     view.study = { q, state, model }
     Object.assign(view, {
       zoom: 1,
@@ -129,11 +124,11 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
         <div class="graded" role="status"></div>
       </div>
       <div class="reason"><h4 id="explain"><span>2</span>${esc(q.explain)}</h4>
-      <textarea aria-label="${esc(q.explain)}" rows="3" maxlength="180" placeholder="試寫一句，引用圖上數據。">${esc(state.note)}</textarea>
-      <p class="creditNote">文字解釋由你自評。按「記錄」保存作答。</p>
+      ${writingField('note', q.explain, '試寫一句，引用圖上數據。', 180)}
+      <p class="creditNote">文字解釋由你自評。${labText('labDseSession')}</p>
       <button class="showAnswer" data-a="showproof">${icon('BookOpen', 16)}<b></b>${icon('ChevronDown', 16)}</button>
       <div class="proof"><p>${esc(q.solution)}</p>
-      <button data-a="proofview">查看${i === 7 ? '方位圖' : proofName[q.proof]} ${icon('ArrowUpRight', 15)}</button></div></div>
+      <button data-a="proofview">查看${i === 7 ? '方位圖' : i === 2 ? labText('labSignalProfile') : proofName[q.proof]} ${icon('ArrowUpRight', 15)}</button></div></div>
       ${
         q.supplement
           ? `<div class="application reason">
@@ -141,7 +136,7 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
         <p class="givens">${esc(q.supplement.data)}</p>
         <button data-a="appliedview">${q.supplement.button}${icon('ArrowUpRight', 16)}</button>
         <p class="extraAsk">${esc(q.supplement.ask)}</p>
-        <textarea aria-label="${esc(q.supplement.ask)}" rows="3" maxlength="240" placeholder="寫出你的判斷和理據。">${esc(state.application)}</textarea>
+        ${writingField('application', q.supplement.ask, '寫出你的判斷和理據。', 240)}
         <details><summary>對照參考思路</summary><p>${esc(q.supplement.answer)}</p></details>
       </div>`
           : ''
@@ -167,15 +162,22 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
         }
       }
     }
-    if (q.supplement) {
-      const field = el.querySelector('.application textarea')
-      field.oninput = () => {
-        state.application = field.value
+    for (const field of el.querySelectorAll('textarea[data-writing]')) {
+      const key = field.dataset.writing
+      const [progress, warning] = field.nextElementSibling.children
+      // Announce the limit once, without reading the count aloud on every key.
+      const updateCount = () => {
+        const full = field.value.length >= field.maxLength
+        const text = writingCount(field.value, field.maxLength)
+        progress.textContent = full ? '' : text
+        if (warning.textContent !== (full ? text : '')) warning.textContent = full ? text : ''
       }
-    }
-    const note = el.querySelector('textarea')
-    note.oninput = () => {
-      state.note = note.value
+      field.value = state[key]
+      field.oninput = () => {
+        state[key] = field.value
+        updateCount()
+      }
+      updateCount()
     }
     feedback()
     if (q.pair && state.shown && !tool.divide) tool.act('divide')
@@ -184,8 +186,13 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
     $('.inspector').scrollTop = 0
     scroll()
   }
-  function feedback() {
+  function feedback(showHint) {
     const result = state.checked ? mark(q, state.answer) : null
+    // A retry includes the same hint. Keep a single copy in the live feedback.
+    const tip = $('.tip')
+    const expanded = showHint ?? (result === false || !tip.hidden)
+    tip.hidden = !expanded || result === false
+    $('[data-a=tip]').setAttribute('aria-expanded', String(expanded))
     const box = $('.graded')
     box.hidden = !state.checked
     box.className = 'graded ' + (result ? 'correct' : 'tryAgain')
@@ -195,7 +202,7 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
         ? '判斷正確。試用圖上證據解釋。'
         : result == null
           ? '請先' + (q.mode === 'choice' ? '選擇一項。' : '填寫有效數值。')
-          : '再想一想。' + q.hint
+          : '再想一想。' + (expanded ? q.hint : '')
     $('.proof').hidden = !state.shown
     const b = $('.showAnswer')
     b.querySelector('b').textContent = state.shown ? '收起參考解釋' : '查看參考解釋'
@@ -236,6 +243,7 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
   }
   function show(yes) {
     state.shown = yes
+    if (view.lens === 'section') deck.sync()
     if (q.pair) {
       if (tool.divide !== yes) tool.act('divide')
       deck.select('contours')
@@ -247,6 +255,9 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
     begin,
     get open() {
       return !!saved
+    },
+    recorded() {
+      if (saved) saveToNotebook(state)
     },
     append(detail) {
       if (!saved) return detail
@@ -293,8 +304,7 @@ export function studyFor(root, tool, session, deck, i, update, changed, scroll) 
         feedback()
       } else if (k === 'assess') check()
       else if (k === 'tip') {
-        $('.tip').hidden = !$('.tip').hidden
-        $('[data-a=tip]').setAttribute('aria-expanded', String(!$('.tip').hidden))
+        feedback($('[data-a=tip]').getAttribute('aria-expanded') !== 'true')
       } else if (k === 'showproof') show(!state.shown)
       else if (k === 'proofview' || k === 'appliedview') {
         if (!tool.coast) Object.assign(view, { zoom: 1, x: 0, y: 0, sample: null, scrub: null })

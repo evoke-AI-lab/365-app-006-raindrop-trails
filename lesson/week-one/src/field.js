@@ -3,6 +3,7 @@ import { drawPin, lines, pill } from './graphics.js'
 import { CLEAR, startMask, inspectPoint } from './viewshed.js'
 import { frameFor } from './sight.js'
 import { metres } from '../../first-five/src/lessons.js'
+import { labText } from '../../text.js'
 
 function tiny(q) {
   const p = q.section,
@@ -29,12 +30,24 @@ export function territory(observation, api, engine, paint) {
     active = false,
     renderId = 0
   const busy = () => active && map && map.done < map.area
+  const empty = () => !!map && !busy() && !map.valid && !mark
   function update() {
     if (!active) return
     const { s } = api.read()
     if (!map) return
     const p = mark?.section
     legend.textContent = 'B、C 離地 ' + s.eyeB.toFixed(1) + ' m'
+    if (empty()) {
+      const note = labText('labNoLand')
+      const hint = labText('labLandTip')
+      const canvas = $('.labels3')
+      canvas?.setAttribute('aria-label', note + hint)
+      if (!$('.pickLand', text)) {
+        text.innerHTML = `<div><strong>${note}</strong><span>${hint}</span></div><button class="pickLand" type="button">${labText('labPickLand')}</button>`
+        $('.pickLand', text).onclick = () => $('#location').click()
+      }
+      return
+    }
     if (p) {
       const msg = p.blocked ? '距 A ' + metres(p.first.dist) + ' 開始受阻。' : '視線全程高於或貼近地面。'
       text.innerHTML = `<div class="acRead"><strong>A → C　${metres(p.length)} · ${p.blocked ? '受阻' : '看得見'}</strong><span>${msg} C 地面 ${mark.z.toFixed(0)} m。</span></div>${tiny(mark)}`
@@ -60,6 +73,7 @@ export function territory(observation, api, engine, paint) {
     if (!busy() || map.done - done > map.area * 0.08) {
       done = map.done
       bar.dataset.ready = busy() ? '0' : '1'
+      if (!busy()) update()
       paint()
     }
   }
@@ -90,6 +104,7 @@ export function territory(observation, api, engine, paint) {
   }
   function tap(x, y) {
     if (!active || !map) return
+    if (empty()) return tell(labText('labLandTip'))
     if (flat) {
       return set((x - flat.x) / flat.d - 0.5, (y - flat.y) / flat.d - frame.depth * 0.5)
     }
@@ -98,6 +113,7 @@ export function territory(observation, api, engine, paint) {
     set(pt.x * 0.5, pt.z * 0.5)
   }
   function move(key) {
+    if (empty()) return tell(labText('labLandTip'))
     const [dx, dy] = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] }[key]
     let u = mark?.u ?? 0.5 / 1.34,
       v = mark?.v || 0
@@ -200,6 +216,7 @@ export function territory(observation, api, engine, paint) {
     tap,
     move,
     flatDraw,
+    empty,
     busy,
     clear() {
       mark = null

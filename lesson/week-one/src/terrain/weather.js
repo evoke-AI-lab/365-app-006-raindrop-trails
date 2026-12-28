@@ -1,3 +1,4 @@
+import { labText } from '../../../text.js'
 import { sunPrecision } from './criteria.js'
 import { shift, D, calendar, sunAt, sunDay, sunWindow, shadow, dryAt, xy, storm, travel } from './engine.js'
 import { atlas, pin, ring, canvas, traceLine, line, ink, gold, W, H } from './atlas.js'
@@ -135,6 +136,7 @@ export function sunshine(m, site) {
   let pts = [site.start, site.top],
     selected = 0,
     day = 355,
+    invalidDate = false,
     t = 480,
     playing = false
   let seen = new Set(),
@@ -150,8 +152,16 @@ export function sunshine(m, site) {
     }
   }
   const status = (p, at) => sunAt(m, p, day, at)
+  // Keep the last valid calendar row for map rendering and explicit recovery.
+  // A partially edited native date must never qualify or be exported.
+  function selectDay(index) {
+    invalidDate = !Number.isInteger(index) || !calendar[index]
+    if (!invalidDate) day = index
+    playing = false
+  }
   return {
     a,
+    date: () => invalidDate ? null : calendar[day],
     markers: () => pts.map((p, i) => [p, 'AB'[i], status(p, t).visible ? gold : ink]),
     evidence() {
       const from = pts[selected],
@@ -195,11 +205,10 @@ export function sunshine(m, site) {
     },
     act(k, v) {
       if (k === 'spot') selected = v
-      if (k === 'day') day = v
-      if (k === 'date') {
-        const i = calendar.findIndex((d) => d.date === v)
-        if (i >= 0) day = i
-      }
+      if (k === 'day') selectDay(v)
+      if (k === 'date') selectDay(calendar.findIndex((d) => d.date === v))
+      if (k === 'restoreDate') selectDay(day)
+      if (invalidDate) return
       if (k === 'time') {
         t = v
         playing = false
@@ -211,6 +220,7 @@ export function sunshine(m, site) {
     },
     stop() {
       playing = false
+      invalidDate = false
       masks.clear()
     },
     clock: () => ({ value: t, playing }),
@@ -231,7 +241,9 @@ export function sunshine(m, site) {
       )
       return (
         player({ sun: true, t, max: sunWindow.end, playing, quick, cal: calendar[day] }) +
-        `<div class="dates"><label class="select">${symbol('CalendarDays', 16)}<input data-i="date" aria-label="香港日期" title="香港日期" type="date" min="2027-01-01" max="2027-12-31" value="${calendar[day].date}"></label>${seasons}</div>` +
+        `<div class="dates"><label class="select">${symbol('CalendarDays', 16)}<input data-i="date" aria-label="香港日期" title="香港日期" type="date" required min="2027-01-01" max="2027-12-31" value="${invalidDate ? '' : calendar[day].date}"></label>${seasons}</div>` +
+        `<div class="dateIssue" hidden><span id="dateError" role="alert">${labText('labDateError', { date: calendar[day].date })}</span>
+        <button data-a="restoreDate">${labText('labRestoreDate')}</button></div>` +
         '<div class="spots">' +
         row(
           b('spot-0', '放置 A', { on: !selected, icon: 'MapPin' }),
@@ -241,6 +253,7 @@ export function sunshine(m, site) {
       )
     },
     result() {
+      if (invalidDate) return { success: false, html: '' }
       days()
       const p = pts[selected],
         s = status(p, t),
@@ -253,7 +266,8 @@ export function sunshine(m, site) {
       const early = status(p, 480),
         late = status(p, 780)
       const success = early.alt > 0 && !early.visible && late.visible && !info && observed
-      const state = s.alt <= 0 ? '夜間' : s.visible ? '陽光直射' : '在山影內'
+      const atHorizon = Math.min(Math.abs(t - cal.rise), Math.abs(t - cal.set)) <= 15
+      const state = s.alt <= 0 ? (atHorizon ? labText('labSunLow') : '夜間') : s.visible ? '陽光直射' : '在山影內'
       const next = observed
         ? success
           ? '兩個時刻都符合。'
@@ -291,7 +305,8 @@ export function sunshine(m, site) {
           <div class="reading"><h3>日照時間</h3><small>${time(sunWindow.start)} 至 ${time(sunWindow.end)} · 每格 ${sunWindow.step} 分鐘</small></div>
           ${daily.map((d, i) => dayStrip(d, i, t)).join('')}
         </div>
-        <p class="sunTimes" title="香港天文台日曆">${sky.map(([ic, label, n]) => '<span>' + symbol(ic, 16) + label + ' <b>' + time(n) + '</b></span>').join(' ')}</p>`,
+        <p class="sunTimes" title="香港天文台日曆">${sky.map(([ic, label, n]) => '<span>' + symbol(ic, 16) + label + ' <b>' + time(n) + '</b></span>').join(' ')}</p>
+        ${atHorizon ? '<small class="sunHorizon">' + labText('labSunHorizon') + '</small>' : ''}`,
       }
     },
     paint(g, sliding, compact, layer) {
@@ -325,7 +340,7 @@ export function sunshine(m, site) {
       stamp(g, time(t), calendar[day].date.replaceAll('-', ' / '), compact)
     },
     limit:
-      '香港天文台 2027 年日出、日中天、日落表。以北緯 22.3° 估算太陽方向，按 6 公里內地形估計直射日照，未計雲、樹木及樓宇。A、B 兩點逐格檢查山脊和格內的最大仰角。地圖用插值估計山影邊界，接近邊界時以選點讀數為準。日照時間按每十分鐘中點估算。',
+      '香港天文台 2027 年日出、日中天、日落表。以北緯 22.3° 估算太陽方向，按 6 公里內地形估計直射日照，未計雲、樹木及樓宇。A、B 兩點逐格檢查山脊和格內的最大仰角。地圖用插值估計山影邊界，接近邊界時以選點讀數為準。日照時間按每十分鐘中點估算。' + labText('labSunHorizon'),
   }
 }
 
@@ -645,6 +660,9 @@ export function rainstorm(m, index) {
         }
         return
       }
+      // Relief and 3D share this layer. Keep the catchment hidden until the
+      // learner answers correctly or opens the explanation.
+      if (study && !study.state.shown) return
       const px = (STEP / a.v.w) * W
       const [x, y] = pos(tl)
       if (!overlay) {

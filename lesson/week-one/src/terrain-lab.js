@@ -1,11 +1,14 @@
 // icons: Sun CloudRain TrainFront Mountain Droplets Flag CalendarDays Database Sunrise Sunset SunMedium Moon ChartSpline Ruler ExternalLink Compass Landmark Shovel Scan Minus Plus CircleDashed
 import { studio, logo } from './terrain/studio.js'
 import { challenges } from './terrain/quest.js'
+import { stationMatches } from './terrain/station.js'
 import studioCSS from './terrain/studio.css' with { type: 'text' }
 import viewsCSS from './terrain/views.css' with { type: 'text' }
 import learningCSS from './terrain/learning.css' with { type: 'text' }
 import questCSS from './terrain/quest.css' with { type: 'text' }
 import { load as loadWater } from '../../watershed/src/data.js'
+import { isDirty } from '../../first-five/src/ui.js'
+import { mappedFrom } from './preset.js'
 import * as ridge from '../../first-five/src/ridge.js'
 import * as rain from '../../watershed/src/index.js'
 import { extend as sightlines } from './ridge.js'
@@ -14,11 +17,12 @@ import { mount } from './kit.js'
 import { $, icon, selectTerrainMode, tell } from './dom.js'
 import { page } from './lineup.js'
 import { forPair } from '../../first-five/src/lessons.js'
-import { unpack, validStudy, profile } from '../../first-five/src/elevation.js'
+import { unpack, validStudy, profile, surface } from '../../first-five/src/elevation.js'
 import terrain from '../../first-five/art/terrain.deflate'
 import { closestLand } from '../../watershed/src/water.js'
 import { east, north } from '../../watershed/src/grid.js'
-import { questionHeader } from '../../watershed/src/practice.js'
+import { questionHeader, readCode } from '../../watershed/src/practice.js'
+import { labText } from '../../text.js'
 import base from '../../first-five/src/base.css' with { type: 'text' }
 import geography from '../../first-five/src/ridge.css' with { type: 'text' }
 import hydro from '../../watershed/src/index.css' with { type: 'text' }
@@ -53,19 +57,42 @@ let active,
   mapVisited = false,
   pendingTransfer = false
 const model = () => (sharedModel ??= loadWater(heights))
+// A hash change stays in this document, so beforeunload cannot protect the sketch.
+function allowRidgeReset() {
+  return !isDirty() || confirm('換題會清除未儲存的剖面和判斷。要放棄修改並繼續嗎？')
+}
+const allowRainReset = () => rain.flightDeck()?.allowReset() ?? true
+function stationMap() {
+  const { a, b } = points(active)
+  if (active === 'ridge') {
+    const { eyeA, eyeB } = ridge.observatory().read().s
+    return { mode: active, a: a.slice(), b: b.slice(), eyeA, eyeB }
+  }
+  const { track, task } = rain.flightDeck().s
+  const origin = track.ids[track.zero]
+  return { mode: active, a, b, task, axis: track.axis, origin: [east(origin), north(origin)] }
+}
 const quest = challenges(
   (code, i) => {
     pendingTransfer = i === 1 || i === 2
     switchTo(code === 'R01' ? 'ridge' : 'rain', true, code)
     setAddress('Q0' + (i + 1))
     window.scrollTo(0, 0)
+    const original = stationMap()
+    return () => stationMatches(i, original, stationMap())
   },
   () => {
     pendingTransfer = false
     setAddress(active)
   },
   questCSS,
+  (code) => code === 'R01' ? allowRidgeReset() : allowRainReset(),
 )
+// Both native toolbars and the presentation controls can change a site.
+// Listen to the existing live exercise updates, including restores and undo.
+new MutationObserver(quest.sync).observe(app, {
+  subtree: true, attributes: true, attributeFilter: ['data-exercise', 'data-observation'],
+})
 const tasks = studio({
   css: studioCSS + viewsCSS + learningCSS,
   model,
@@ -168,7 +195,7 @@ function create(mode) {
   copy.innerHTML = icon('MapPin', 16) + (mode === 'rain' ? '套用剖面端點' : '套用雨滴位置')
   copy.onclick = () => {
     if (!confirm('套用位置會取代本頁的練習和作答紀錄。要繼續嗎？')) return
-    if (transfer(points(mode === 'rain' ? 'ridge' : 'rain'))) setAddress(mode)
+    if (transfer(points(mode === 'rain' ? 'ridge' : 'rain'))) setAddress(quest.active ? 'Q0' + (quest.index + 1) : mode)
     else unavailable()
   }
   const open = document.createElement('button')
@@ -201,6 +228,7 @@ function switchTo(mode, linked = false, code = '') {
   const item = modes[mode]
   const prior = active
   const fresh = !item.resume
+  if (!linked && !fresh && pendingTransfer && mode === 'ridge' && !allowRidgeReset()) return
   if (prior !== mode) {
     document.dispatchEvent(new Event('wk:private'))
     for (const d of document.querySelectorAll('dialog[open]')) d.close()
@@ -234,13 +262,35 @@ function switchTo(mode, linked = false, code = '') {
   if (!linked) {
     if ((fresh || (pendingTransfer && mode === 'ridge')) && !transfer(points(prior))) unavailable()
     if (mode === 'ridge') pendingTransfer = false
+    quest.sync()
     setAddress(quest.active ? 'Q0' + (quest.index + 1) : mode)
     $('.terrainModes [aria-pressed=true]').focus({ preventScroll: true })
   }
 }
-function route() {
+function validRidgeCode(key) {
+  if (/^R0[1-8]$/.test(key)) return true
+  const study = mappedFrom(key)
+  if (!study) return false
+  try {
+    profile(surface(heights), study.a, study.b, study.eyeA, study.eyeB)
+    return true
+  } catch {
+    return false
+  }
+}
+function route(event) {
+  // Restore the previous address without dispatching another hashchange.
+  const restore = () => history.replaceState(history.state, '', event.oldURL)
+  if (event && event.newURL !== location.href) return
   const key = location.hash.slice(1).toUpperCase() || (standalone ? 'TASKS' : '')
-  if (key === 'TASKS' || key === 'DSE' || /^(?:DSE-)?T0[1-8]$/.test(key)) {
+  const reject = (message = 'labBadSwitch') => {
+    restore()
+    tell(labText(message))
+  }
+  const isStudio = key === 'TASKS' || key === 'DSE' || /^(?:DSE-)?T0[1-8]$/.test(key)
+  const isMode = !key || key === 'RIDGE' || key === 'RAIN'
+  const isQuest = /^Q0[1-7]$/.test(key)
+  if (isStudio) {
     if (!active) switchTo('ridge', true, 'R01')
     if (key === 'TASKS') tasks.home()
     else if (key === 'DSE') tasks.guide()
@@ -248,18 +298,30 @@ function route() {
     else tasks.open(Number(key.slice(1)) - 1)
     return
   }
-  mapVisited = true
-  tasks.hide()
-  if (/^Q0[1-7]$/.test(key)) {
-    quest.enter(Number(key.slice(1)) - 1)
+  const ridgeCode = !isMode && key.startsWith('R') && validRidgeCode(key)
+  // A valid check digit does not guarantee land or a reachable station.
+  // Validate the local example before clearing any current work.
+  const waterCode = key.length <= 30 && questionHeader(key) && readCode(model(), key)
+  if (!isMode && !isQuest && !ridgeCode && !waterCode) {
+    if (event) return reject()
+    switchTo('ridge', true, 'R01')
+    tell(labText('labNoEntry'))
     return
   }
+  if (event && ridgeCode && !allowRidgeReset()) return restore()
+  if (event && waterCode && !allowRainReset()) return restore()
+  mapVisited = true
+  if (isQuest) {
+    if (!quest.enter(Number(key.slice(1)) - 1)) return restore()
+    tasks.hide()
+    return
+  }
+  tasks.hide()
   quest.hide()
   pendingTransfer = false
-  const waterCode = questionHeader(key)
   const legacy = location.pathname.endsWith('/rain.html') || location.search === '?terrain=rain'
   const rainMode = waterCode || key === 'RAIN' || (!key && legacy)
-  const code = waterCode || key.startsWith('R0') || key.startsWith('R-') ? key : ''
+  const code = waterCode || ridgeCode ? key : ''
   switchTo(rainMode ? 'rain' : 'ridge', true, code)
 }
 window.addEventListener('hashchange', route)

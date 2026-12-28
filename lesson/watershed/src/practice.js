@@ -1,7 +1,30 @@
 import { COLS, ROWS, NORTH, WEST, STEP, clip } from './elevation.js'
 import { SIZE, land, native, gap } from './grid.js'
-import { dry, pair, trace } from './water.js'
+import { dry, hasUpstream, pair, trace } from './water.js'
 import { catalogue as sites } from './places.js'
+
+// Keep exploration available for old, very small gauges. Drawing practice
+// and paper exports use the same eligibility rule.
+const minimumCells = 8
+export const canDraw = (gauge) => gauge?.size >= minimumCells
+export function assignableCode(m, data) {
+  if (!data) return ''
+  const { p, type, gauge } = data
+  if ((type === 'A' || type === 'B') && !hasUpstream(m, gauge, minimumCells)) return ''
+  return questionCode(p, type, gauge)
+}
+export const hasAttempt = (s) => Boolean(s.task && (s.answer || s.reason.trim() || s.guess || s.poly.length))
+export const reasonLimit = 150
+export function assignmentCode(s, draw) {
+  // Without an explicit challenge choice, keep the exercise the pupil sees.
+  // An exploration (D) has visible paths. A prediction (M) hides them.
+  if (draw === undefined) {
+    if (s.tab === 'flow' && s.task !== 'meet') return questionCode(s.p, 'D')
+    draw = s.tab === 'basin'
+  }
+  if (draw && !canDraw(s.gauge)) return ''
+  return questionCode(s.p, draw ? 'AB'[s.active] : 'M', draw ? s.gauge.point : null)
+}
 
 // Crockford's alphabet is suitable for reading a code from a classroom
 // projector. This small check digit catches common typing errors only.
@@ -159,9 +182,15 @@ export function assess(m, gauge, poly) {
     score: correct / (gauge.size + extra),
   }
 }
-export function trial(m, answer, which, gauge) {
-  const i = which === 'miss' ? answer.missPt : answer.extraPt
-  if (i < 0) return answer
+export function trial(m, answer, which, gauge, cell) {
+  const i = cell ?? (which === 'miss' ? answer.missPt : answer.extraPt)
+  if (!dry(m, i)) return answer
+  // Buttons use the representative cell. A map click probes that exact grid cell.
+  if (cell != null) {
+    const upstream = gauge.includes(i)
+    if (upstream === answer.contains(i)) return answer
+    which = upstream ? 'miss' : 'extra'
+  }
   const path = trace(m, i)
   const k = path.cells.indexOf(gauge.point)
   if (k >= 0) {

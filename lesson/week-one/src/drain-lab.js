@@ -40,7 +40,7 @@ function tile(q, i, pick, shown, scale) {
     const text = w ? (c.lake ? '水塘' : '邊緣') : String(c.value)
     const info = mid ? 'B 中心格 ' + text + ' 米' : compass[c.k] + '，' + text + (w ? '' : ' 米')
     const d = 22 + Math.max(-15, Math.min(24, (c.value - q.z) * scale))
-    bg.push(`<g transform="translate(${x} ${y})" ${mid || shown ? '' : `data-w="rainVote" data-v="${param}" role="button" tabindex="0" aria-pressed="${choose}"`} aria-label="${info}">
+    bg.push(`<g transform="translate(${x} ${y})" ${mid || shown ? 'role="img"' : `data-w="rainVote" data-v="${param}" role="button" tabindex="0" aria-pressed="${choose}"`} aria-label="${info}">
   <path d="M -54 27 L -54 ${27 + d} L 34 ${30 + d} L 54 ${-27 + d} V-27 L34 30Z" fill="${edge}" stroke="${edge}" stroke-width="1.5"/>
   <path d="M 34 30 V ${30 + d} L54 ${-27 + d} V-27Z" fill="#01183530"/>
   <path class="tileTop" d="M-54 27L-34 -30L54 -27L34 30Z" fill="${face}" stroke="${goal ? '#0e6a5f' : choose ? '#bb6619' : '#fff'}" stroke-width="${goal || choose ? 3 : 1.4}"/>

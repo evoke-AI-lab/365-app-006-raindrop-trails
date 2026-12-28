@@ -845,44 +845,8 @@ textarea {
   padding: 9px 12px;
   background: white;
 }
-.codebox,
-.codebox label,
-.search,
-.matched,
-.details h3,
-.menuItem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.codebox {
-  margin: 17px 0;
-  flex-wrap: wrap;
-}
 #join .codebox {
   margin: 9px 0 0;
-}
-.codebox label {
-  flex: 1;
-  min-width: 0;
-}
-.codebox label b {
-  font-size: 14px;
-  white-space: nowrap;
-}
-.codebox input {
-  font-size: 16px;
-  letter-spacing: 0.03em;
-  flex: 1;
-  width: 100%;
-  font-family: ui-monospace, 'SFMono-Regular', monospace;
-}
-.codebox input[readonly] {
-  background: #f0f5f3;
-  padding: 7px 9px;
-  min-height: 38px;
-  font-size: 14px;
-  font-weight: 630;
 }
 .menuItem {
   width: 100%;
@@ -993,6 +957,21 @@ textarea {
   border-radius: 0;
   text-align: left;
   white-space: normal;
+}
+.matched .placeName {
+  display: grid;
+  min-width: 0;
+  gap: 3px;
+  overflow-wrap: anywhere;
+}
+.matched .placeName strong {
+  max-width: none;
+  color: var(--ink);
+  font-size: 15px;
+}
+.matched .placeName em {
+  font: inherit;
+  font-variant-numeric: tabular-nums;
 }
 .matched strong {
   flex-shrink: 0;
@@ -1120,6 +1099,23 @@ textarea {
   display: grid;
   gap: 8px;
   margin: 22px 0;
+}
+.reason {
+  overflow-wrap: anywhere;
+}
+#reasonCount {
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  justify-self: end;
+}
+#reasonCount.limit {
+  color: #953a0a;
+  font-weight: 660;
+}
+.quiz .workLifetime {
+  margin: 8px 0;
+  font-size: 13px;
 }
 .reason textarea {
   min-height: 88px;
@@ -2141,7 +2137,7 @@ textarea {
   inset: -6px 8px;
 }
 /* Project only the blank map and a readable invitation to the same task. */
-.sendLesson button {
+.localPractice button {
   flex: 1;
   min-height: 46px;
   padding: 0 7px;
@@ -2236,61 +2232,6 @@ dialog.projector {
   width: 100%;
   height: 100%;
 }
-.boardJoin {
-  background: white;
-  border-radius: 20px;
-  border: 1px solid #dbe7de;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(8px, 1.8vh, 30px);
-  text-align: center;
-  padding: 18px 8px;
-}
-.boardJoin canvas {
-  display: block;
-  max-width: 100%;
-  width: min(26vw, 40vh, 510px);
-  height: auto;
-  image-rendering: pixelated;
-}
-.joinText {
-  width: 100%;
-  min-width: 0;
-}
-.joinText strong {
-  display: block;
-  font-variant-numeric: slashed-zero;
-  font:
-    760 clamp(58px, 8.5vw, 164px) / 1.25 ui-monospace,
-    'SFMono-Regular',
-    monospace;
-  color: #103744;
-  letter-spacing: 0.045em;
-  user-select: all;
-  -webkit-user-select: all;
-}
-.joinText .codeMid,
-.joinText .codeLong {
-  font-size: clamp(38px, 4.7vw, 91px);
-  letter-spacing: 0;
-}
-.joinText .codeLong {
-  font-size: clamp(32px, 4.1vw, 82px);
-}
-.joinText p {
-  margin-top: 18px;
-  color: #294959;
-}
-.joinText .codebox {
-  margin: 12px 0 0;
-  justify-content: center;
-}
-.joinText input:not(.sr) {
-  flex: 0 0 95%;
-  font-size: 13px;
-}
 .boardCredit {
   flex: none;
   font-size: clamp(11px, 0.96vw, 19px);
@@ -2324,53 +2265,15 @@ dialog.projector {
     min-height: clamp(216px, 36vh, 600px);
     border-radius: 13px;
   }
-  .boardJoin {
-    flex-direction: row;
-    gap: 8px;
-    padding: 12px;
-    border-radius: 16px;
-  }
-  .boardJoin canvas {
-    width: 42%;
-    max-width: 290px;
-  }
-  .boardJoin .joinText {
-    flex: 1;
-  }
   .boardBrow {
     font-size: clamp(14px, 3.3vw, 24px);
-  }
-  .joinText strong {
-    font-size: clamp(40px, 10.8vw, 84px);
-  }
-  .joinText .codeMid,
-  .joinText .codeLong {
-    font-size: clamp(19px, 5.4vw, 47px);
-  }
-  .joinText .codeLong {
-    font-size: clamp(17px, 4.9vw, 41px);
-  }
-  .boardJoin .codebox {
-    margin-top: 7px;
-  }
-  .boardJoin .codebox button {
-    font-size: 13px;
-    padding-inline: 7px;
-  }
-  .boardJoin .codebox .ic {
-    width: 15px;
-    height: 15px;
-  }
-  .joinText p {
-    font-size: 15px;
-    margin-top: 4px;
   }
   .boardCredit {
     padding: 0 16px 12px;
   }
 }
 @media (max-width: 359px) {
-  .sendLesson button {
+  .localPractice button {
     font-size: 13px;
     gap: 4px;
   }
@@ -2380,9 +2283,6 @@ dialog.projector {
   .projector > header h2 {
     font-size: 13px;
   }
-  .boardJoin .codebox button {
-    font-size: 12px;
-  }
 }
 @media (min-width: 761px) and (max-height: 700px) and (min-aspect-ratio: 10/9) {
   .projector > header {
@@ -2391,10 +2291,22 @@ dialog.projector {
   .boardBody {
     padding-block: 14px;
   }
-  .boardJoin {
-    padding-block: 10px;
-  }
   .boardCredit {
     padding-bottom: 9px;
   }
 }
+
+.probeResult {
+  margin: 0.65rem 0;
+  border-left: 3px solid #087969;
+  border-radius: 4px;
+  background: #eef8f3;
+  padding: 0.5rem 0.75rem;
+  color: #144a46;
+  font-size: 0.91rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* Give the local projection the full space on both displays. */
+.projector .boardBody { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); }

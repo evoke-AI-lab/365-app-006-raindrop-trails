@@ -19,7 +19,7 @@ export function skeleton() {
    <canvas class="front" tabindex="0" aria-label="雨滴地圖。拖動轉向或移動雨滴，按方向鍵逐格移動已選雨滴，Shift 配合方向鍵轉向或平移，加減號縮放，Home 回到全景。畫邊界時按方向鍵移動十字，Enter 落筆，Backspace 撤銷。" aria-describedby="sceneSummary"></canvas>
    <canvas class="lights" aria-hidden="true"></canvas>
    <div class="mapHead">
-    <button class="location" data-act="places" aria-label="選擇地點或搜尋全港">${svg('MapPin', 19)}<span id="region"></span><b id="site"></b>${svg('ChevronDown', 17)}</button>
+    <button class="location" data-act="places" aria-description="選擇地點或搜尋全港">${svg('MapPin', 19)}<span id="region"></span><b id="site"></b>${svg('ChevronDown', 17)}</button>
     <div class="mode" role="group" aria-label="地圖種類">
      ${btn('three', '立體', 'Mountain') + btn('plan', '等高線', 'Map')}
     </div>
@@ -53,7 +53,7 @@ function pathButtons(m, s) {
       (
         r,
         k,
-      ) => `<button class="route c${k}" data-act="choose" data-index="${k}" aria-pressed="${k === active}" aria-label="${tab === 'flow' ? '移動' : '觀察'} ${'AB'[k]}，${esc(r.out.name)}，水路 ${metric(r.len)}">
+      ) => `<button class="route c${k}" data-act="choose" data-index="${k}" aria-pressed="${k === active}" aria-description="${tab === 'flow' ? '移動雨滴' : '觀察水路'} ${'AB'[k]}">
    ${tag(k)}<div class="dest"><strong>${esc(r.out.name)}</strong><small>${m.z[r.start]} → ${m.z[r.end]} m</small></div>
    <span class="length">${metric(r.len)}<small>水路長度</small></span>
   </button>`,
@@ -92,7 +92,7 @@ export function flowPanel(m, s) {
   return `<section class="result">${base}${hint}${pathButtons(m, s)}
     <p class="direct">${svg('MousePointerClick', 15)} 按地圖移動 ${'AB'[active]}，或直接拖動雨滴。</p>${meta}</section>
     <section class="experiment">
-      <div class="bar"><b>移動 B</b><button class="axis" data-act="axis" aria-label="切換移動 B 的方向">${up ? '南北向' : '東西向'} ${svg('RotateCw', 13)}</button><span class="value">${text}</span></div>
+      <div class="bar"><b>移動 B</b><button class="axis" data-act="axis" aria-description="切換移動 B 的方向">${up ? '南北向' : '東西向'} ${svg('RotateCw', 13)}</button><span class="value">${text}</span></div>
       <div class="sliderRow">
        ${btn('prev', '向' + l + '移 15 米', 'ChevronLeft', 'square nudge', step === 0 ? 'disabled' : '')}
        <div class="slideChart"><canvas id="slice" aria-hidden="true"></canvas><input type="range" id="steps" min="0" max="${track.ids.length - 1}" value="${step}" aria-label="B 逐格移動，每格十五米" aria-valuetext="${text}" ${track.ids.length <= 1 ? 'disabled' : ''}></div>

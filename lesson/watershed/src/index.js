@@ -13,8 +13,8 @@ import { project } from './project.js'
 
 let rainDeck
 export const flightDeck = () => rainDeck
-function main() {
-  const m = load(),
+export function main(shared, prepared) {
+  const m = prepared ?? load(shared),
     lab = laboratory(m),
     { s } = lab
   skeleton()
@@ -72,7 +72,7 @@ function main() {
     $('#region').textContent = s.site.region
     $('#site').textContent = s.site.name
     action('places').disabled = task
-    action('places').setAttribute('aria-label', task ? s.site.name : '選擇地點，目前是' + s.site.name)
+    action('places').setAttribute('aria-description', task ? '題目地點' : '選擇地點或搜尋全港')
     on('journey', !basin)
     on('catchment', basin)
     on('three', !s.plan)
@@ -213,7 +213,16 @@ function main() {
       inkStatus()
     },
   })
-  new ResizeObserver(() => plot(m, s)).observe(work)
+  // The landscape breakpoint moves this chart from below the map to its
+  // right. Wait for the grid to settle before sizing the canvas backing store.
+  let plotFrame = 0
+  new ResizeObserver(() => {
+    if (plotFrame || !work.isConnected) return
+    plotFrame = requestAnimationFrame(() => {
+      plotFrame = 0
+      if (work.isConnected) plot(m, s)
+    })
+  }).observe(work)
   work.addEventListener('input', (e) => {
     const r = e.target
     if (r.id === 'steps') slide(+r.value, true)
@@ -374,7 +383,7 @@ function main() {
     ...outputActions(m, lab, () => atlas.view),
   })
   document.addEventListener('keydown', (e) => {
-    if ($('dialog[open]') || e.target.matches('textarea,input,select')) return
+    if (!work.isConnected || $('dialog[open]') || e.target.matches('textarea,input,select')) return
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault()
       if (s.task === 'draw' && !s.answer) {
@@ -383,16 +392,17 @@ function main() {
       } else undo()
     }
   })
-  window.addEventListener('hashchange', () => {
-    if (!location.hash) return
-    const data = readCode(m, location.hash.slice(1))
+  function launch(code) {
+    if (!code) return
+    const data = readCode(m, code)
     if (!data) return say('未能識別題號。請核對字母和數字。')
     for (const d of document.querySelectorAll('dialog[open]')) d.close()
     startCode(data, true)
-  })
+  }
+  if (!shared) window.addEventListener('hashchange', () => launch(location.hash.slice(1)))
   if (typeof __WEEK_ONE__ !== 'undefined' && __WEEK_ONE__)
-    rainDeck = { m, s, slide, gauge, select, move, openSite, undo, refresh, mode, changed: null, animating: () => atlas.motion, resume: () => atlas.update({ overlay: true }) }
-  const code = location.hash.slice(1)
+    rainDeck = { m, s, launch, slide, gauge, select, move, openSite, undo, refresh, mode, changed: null, animating: () => atlas.motion, resume: () => atlas.update({ overlay: true }) }
+  const code = shared ? "" : location.hash.slice(1)
   if (code) {
     const info = readCode(m, code)
     if (info) lab.code(info)
@@ -400,7 +410,7 @@ function main() {
   }
   refresh({ home: true })
 }
-try {
+if (typeof __TERRAIN_LAB__ === 'undefined' || !__TERRAIN_LAB__) try {
   main()
 } catch (error) {
   console.error(error)

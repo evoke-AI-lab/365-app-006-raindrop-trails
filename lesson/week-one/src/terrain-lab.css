@@ -1,0 +1,146 @@
+.w1 .terrainModes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 5px 10px;
+  background: #f4f7f4;
+  border-bottom: 1px solid #d5e3db;
+}
+.w1 .terrainModes button {
+  display: inline-flex;
+  gap: 7px;
+  align-items: center;
+  justify-content: center;
+  padding: 7px 15px;
+  white-space: nowrap;
+  min-height: 40px;
+  border: 0;
+  background: transparent;
+  color: #25544e;
+  font-size: 15px;
+  font-weight: 650;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.w1 .terrainModes button[hidden] {
+  display: none;
+}
+.w1 .terrainModes button:focus-visible {
+  outline: 3px solid #0068b2;
+  outline-offset: 2px;
+}
+.w1 .terrainModes .terrainActivities {
+  background: #fff;
+  color: #075449;
+  border: 1px solid #bed7cc;
+}
+.w1 .terrainModes .terrainCopy {
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (hover: hover) {
+  .w1 .terrainModes button:not([aria-pressed='true']):hover {
+    background: #e4f4ed;
+    border-color: #8fbab0;
+  }
+}
+/* Both legacy maps have their own generic button hover rules. */
+.w1 .terrainModes button[data-terrain][aria-pressed='true'],
+.w1 .terrainModes button[data-terrain][aria-pressed='true']:hover {
+  color: white;
+  background: #006851;
+}
+.w1.wstage .terrainModes {
+  display: none;
+}
+/* On rotation WebKit can retain a flex row's old width when the parent
+   padding changes. Give tablet rows a margin and keep the parent stable. */
+@media screen and (max-width: 930px) {
+  .w1.rain:not(.wstage) #app {
+    padding-inline: 0;
+  }
+}
+@media screen and (min-width: 691px) and (max-width: 930px) and (min-height: 521px) {
+  .w1.rain:not(.wstage) #app > :is(.mast, .terrainModes, #terrainStages, #lab, .foot) {
+    margin-inline: 17px;
+  }
+}
+@media (max-width: 680px) {
+  .w1 .terrainModes {
+    gap: 3px;
+    padding: 4px;
+  }
+  .w1 .terrainModes button {
+    flex: 1 1 auto;
+    padding: 5px 8px;
+    gap: 5px;
+    font-size: 14px;
+  }
+  .w1 .terrainModes .terrainCopy {
+    padding-inline: 4px;
+  }
+  .w1 .terrainModes .terrainCopy svg {
+    display: none;
+  }
+}
+@media (max-width: 470px) {
+  .w1 .terrainModes button {
+    padding-inline: 5px;
+  }
+  .w1 .terrainModes:has(.terrainCopy:not([hidden])) button svg {
+    display: none;
+  }
+}
+@media (max-width: 379px) {
+  .w1 .terrainModes {
+    gap: 2px;
+  }
+  .w1 .terrainModes button {
+    font-size: 13px;
+    padding-inline: 3px;
+  }
+  .w1 .terrainModes button svg {
+    display: none;
+  }
+  .w1 .terrainModes .terrainCopy {
+    font-size: 12px;
+  }
+}
+.w1 dialog#terrainStudio {
+  box-sizing: border-box;
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border-radius: 0;
+  border: none;
+  overflow: auto;
+  color: #143e44;
+  background: #f4f7f4;
+  overscroll-behavior: contain;
+}
+.w1 dialog#terrainStudio[open] {
+  display: block;
+}
+.w1 dialog#terrainStudio:not([open]) {
+  display: none;
+}
+.w1:has(#terrainStudio[open]) {
+  overflow: hidden;
+}
+.w1.wstage #terrainStages {
+  display: none;
+}
+@media print {
+  .w1 .terrainModes,
+  #terrainStages,
+  #terrainStudio {
+    display: none !important;
+  }
+}

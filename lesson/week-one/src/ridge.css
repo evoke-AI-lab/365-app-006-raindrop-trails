@@ -1,0 +1,732 @@
+.w1.ridge {
+  --deep: #103d46;
+  --teal: #06635c;
+  background: #eef2f0;
+  --max: 1410px;
+}
+.w1.ridge .geoDesk {
+  gap: 17px;
+}
+.w1.ridge .mapPaper {
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  border-color: #c8d6d4;
+  box-shadow: 0 12px 30px #1e3a4e0d;
+}
+.w1.ridge #mapPane {
+  border: none;
+  padding: 0;
+  aspect-ratio: 1.87;
+  overflow: hidden;
+}
+.w1.ridge :is(.resetNorth, .mapTabs),
+.w1.ridge #mapPane:not([data-scope='plan']) #mapZoom {
+  display: none;
+}
+.scopeLayer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse at 50% 62%, #335563 2%, #153441 58%, #102c39 88%);
+  isolation: isolate;
+}
+.scopeLayer:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #dce9ee44 0.7px, transparent 1px) 0 0/18px 18px;
+  mask-image: linear-gradient(#000, transparent 28%, transparent 62%, #000);
+}
+.scopeLayer canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+.scopeLayer .diorama {
+  filter: drop-shadow(3px 14px 11px #0114156b);
+  pointer-events: none;
+}
+.scopeLayer canvas.labels3:focus-visible {
+  outline-offset: -4px;
+}
+.sceneTabs {
+  order: -1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  color: #455c62;
+  padding: 7px 12px;
+  background: white;
+}
+.scopeModes,
+.switchEye {
+  display: flex;
+  gap: 4px;
+  align-items: stretch;
+}
+.switchEye {
+  margin-left: auto;
+}
+.w1 .sceneTabs .wbutton {
+  border-radius: 11px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 8px 12px;
+  gap: 8px;
+}
+.w1 .sceneTabs .glass {
+  margin-left: 4px;
+  padding: 0;
+  width: 40px;
+  height: 40px;
+}
+.w1 .sceneTabs .wbutton[aria-pressed='true'] {
+  color: white;
+  background: #134651;
+}
+.w1 .switchEye .wbutton[aria-pressed='true'] {
+  background: #d6ede5;
+  color: #03564b;
+}
+.w1 .switchEye .wbutton[data-v='B'][aria-pressed='true'] {
+  background: #ffead6;
+  color: #a04210;
+}
+.w1.ridge #heightBar {
+  padding: 12px 20px 14px;
+  color: #18313e;
+  background: white;
+}
+.heightTitle,
+.heightExperiment {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 3px;
+  font-size: 15px;
+  font-weight: 570;
+}
+.heightTitle b {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+#sightFlag {
+  padding: 4px 9px;
+  background: #e1f4ed;
+  color: #00695e;
+  border-radius: 7px;
+  font-size: 14px;
+  margin-left: auto;
+}
+#sightFlag[data-hit='true'] {
+  color: #a8371b;
+  background: #ffeddf;
+}
+.heightExperiment #raiseTarget {
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  accent-color: #086b68;
+  cursor: ew-resize;
+  height: 39px;
+  margin: 0;
+}
+.heightExperiment button {
+  min-height: 39px;
+  padding: 8px 12px;
+  border-radius: 11px;
+  font-size: 14px;
+}
+.heightReason {
+  color: #46606a;
+  font-size: 14px;
+  display: block;
+  line-height: 1.5;
+}
+.w1.ridge #stats .reading {
+  background: #e0f1eb;
+}
+.w1.ridge #stats .reading.blocked {
+  background: #fff0d6;
+}
+@media (max-width: 1080px) {
+  .w1 .scopeModes .wbutton {
+    padding: 8px 10px;
+  }
+}
+@media (max-width: 950px) {
+  .w1.ridge .profilePaper {
+    order: 2;
+  }
+  .w1.ridge #stats {
+    order: 1;
+  }
+  .w1.ridge #mapPane {
+    aspect-ratio: 1.74;
+  }
+  .w1.ridge #stats:has(.ballot) .reading {
+    grid-row: span 2;
+  }
+}
+@media (max-width: 724px) {
+  .w1.ridge .geoDesk {
+    gap: 10px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .w1.ridge #mapPane {
+    aspect-ratio: 1.42;
+  }
+  .w1.ridge .mapPaper[data-mode='plan'] #mapPane {
+    aspect-ratio: 1.68;
+  }
+  .w1.ridge #mapZoom {
+    top: auto;
+    right: 8px;
+    bottom: 7px;
+  }
+  .w1.ridge .sceneTabs {
+    padding: 6px 8px;
+    gap: 3px;
+    flex-wrap: wrap;
+  }
+  .w1.ridge .sceneTabs .wbutton {
+    font-size: 14px;
+    padding: 7px 9px;
+    gap: 5px;
+  }
+  .w1.ridge .scopeModes .wicon {
+    width: 17px;
+    height: 17px;
+  }
+  .w1.ridge #heightBar {
+    padding: 10px 13px;
+  }
+  .w1 .heightExperiment {
+    gap: 6px;
+  }
+  .heightExperiment button {
+    padding: 8px 9px;
+  }
+  .w1.ridge .scopeModes {
+    gap: 2px;
+    flex: 1;
+  }
+  .w1 .sceneTabs .glass {
+    margin-left: auto;
+  }
+  .w1 .switchEye:not([hidden]) {
+    order: 3;
+    margin: 0;
+    display: flex;
+    width: 100%;
+  }
+  .w1 .switchEye .wbutton {
+    flex: 1;
+  }
+  .w1.ridge #stats {
+    gap: 12px;
+  }
+  .heightReason {
+    font-size: 13px;
+  }
+}
+@media (max-width: 460px) {
+  .w1.ridge .sceneTabs .wbutton {
+    font-size: 14px;
+    padding: 7px 8px;
+  }
+  .w1.ridge .sceneTabs .scopeModes .wbutton {
+    flex: 1;
+    max-width: 94px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 355px) {
+  .w1.ridge .scopeModes .wicon {
+    display: none;
+  }
+  .w1.ridge .heightExperiment button {
+    font-size: 13px;
+    padding: 7px 5px;
+  }
+  .w1.ridge .heightTitle b {
+    font-size: 16px;
+  }
+}
+
+.w1.ridge #tryInitial {
+  height: 33px;
+  min-height: 33px;
+  padding: 5px 9px;
+  font-size: 14px;
+  font-weight: 700;
+  background: #eaf3f2;
+  color: #045958;
+  border: 1px solid #d7e4dd;
+}
+.w1.ridge #mapPane[data-scope='plan'] {
+  aspect-ratio: 1.68;
+}
+.w1.ridge #stats .ends {
+  margin-bottom: 0;
+}
+@media (max-width: 480px) {
+  .w1.ridge #tryInitial {
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .heightTitle {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .heightTitle b {
+    font-size: 16px;
+  }
+  #sightFlag {
+    font-size: 12px;
+    padding: 5px 6px;
+  }
+}
+@media (max-width: 375px) {
+  .heightTitle {
+    flex-wrap: wrap;
+  }
+  .heightTitle #sightFlag {
+    order: 1;
+  }
+  .heightTitle #tryInitial {
+    order: 2;
+  }
+}
+
+.rangeBelow {
+  background: #fff;
+  color: #16323e;
+  padding: 13px 21px 16px;
+  display: grid;
+  gap: 8px;
+}
+.rangeLegend,
+.rangeLegend b,
+.rangeExplain {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.rangeLegend {
+  font-size: 14px;
+  line-height: 1.35;
+}
+.rangeLegend b {
+  gap: 6px;
+}
+.rangeLegend span {
+  margin-left: auto;
+  color: #425e6f;
+}
+.rangeLegend i {
+  height: 15px;
+  width: 17px;
+  display: inline-block;
+  background: #ffb73b;
+  border-radius: 4px;
+  border: 1px solid #ca8920;
+}
+.rangeLegend b:nth-child(2) i {
+  background: repeating-linear-gradient(-42deg, #26455c 0 3px, #47697a 3px 4px);
+  border-color: #183747;
+}
+.rangeExplain {
+  min-height: 62px;
+  justify-content: space-between;
+  background: #eff5f4;
+  padding: 10px 16px;
+  border-radius: 14px;
+}
+.rangeExplain strong {
+  font-size: 17px;
+  line-height: 1.36;
+  color: #0e4441;
+  display: block;
+}
+.rangeExplain span {
+  color: #405c69;
+  font-size: 14px;
+  line-height: 1.4;
+  margin-top: 4px;
+  display: block;
+}
+.rangeExplain .acShape {
+  width: clamp(125px, 31%, 190px);
+  flex: none;
+}
+@media (max-width: 1140px) {
+  .w1.ridge .sceneTabs .scopeModes:has([data-v='field']:not([hidden])) .wicon {
+    display: none;
+  }
+}
+@media (max-width: 745px) {
+  .w1.ridge .mapPaper[data-mode='field'] #mapPane {
+    aspect-ratio: 1.24;
+  }
+  .rangeBelow {
+    padding: 12px;
+    gap: 7px;
+  }
+  .rangeLegend {
+    gap: 10px;
+  }
+  .rangeExplain {
+    padding: 9px 11px;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+  .rangeExplain strong {
+    font-size: 15px;
+  }
+  .rangeExplain span {
+    font-size: 13px;
+  }
+  .rangeExplain .acShape {
+    width: 112px;
+    max-width: 40%;
+  }
+  .acRead {
+    flex: 1;
+    min-width: 146px;
+  }
+  .w1.ridge .sceneTabs .scopeModes:has([data-v='field']:not([hidden])) .wbutton {
+    white-space: nowrap;
+    padding-inline: 6px;
+  }
+  .w1.ridge .sceneTabs .scopeModes [data-v='field'] {
+    min-width: 60px;
+  }
+}
+@media (max-width: 385px) {
+  .rangeLegend {
+    font-size: 12px;
+    gap: 8px;
+  }
+  .rangeExplain .acShape {
+    width: 87px;
+  }
+  .w1.ridge .sceneTabs .scopeModes:has([data-v='field']:not([hidden])) .wbutton {
+    padding-inline: 4px;
+    font-size: 13px;
+    min-width: 35px;
+    gap: 0;
+  }
+  .w1.ridge .sceneTabs .scopeModes [data-v='field']:not([hidden]) {
+    min-width: 54px !important;
+  }
+}
+@media (max-height: 510px) and (orientation: landscape) {
+  .w1.ridge.wfocus .rangeBelow {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 12px;
+  }
+  .w1.ridge.wfocus .rangeLegend {
+    font-size: 13px;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .w1.ridge.wfocus .rangeLegend span {
+    display: none;
+  }
+  .w1.ridge.wfocus .rangeExplain {
+    min-height: 0;
+    padding: 4px 9px;
+  }
+  .w1.ridge.wfocus .rangeExplain strong {
+    font-size: 14px;
+  }
+  .w1.ridge.wfocus .rangeExplain span {
+    font-size: 12px;
+  }
+  .w1.ridge.wfocus .rangeExplain .acShape {
+    width: 100px;
+  }
+}
+
+/* Keep the terrain and its section together while the independent example is in use. */
+.w1.ridge .geography.frame {
+  max-width: 1240px;
+}
+.w1.ridge .ridgeSide {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+.w1.ridge .ridgeSide > * {
+  width: 100%;
+}
+.w1.ridge .ridgeSide.checked .profileGuide,
+.w1.ridge.wfocus .ridgeSide {
+  display: none;
+}
+.w1.ridge .geoDesk {
+  gap: 14px 18px;
+}
+@media (min-width: 951px) {
+  .w1.ridge .geography .geoDesk {
+    grid-template-columns: minmax(0, 1fr) clamp(315px, 27vw, 354px);
+  }
+  .w1.ridge:not(.wfocus) .mapPaper[data-mode='model'] #mapPane {
+    aspect-ratio: 2.05;
+    max-height: clamp(308px, 43vh, 470px);
+  }
+  .w1.ridge:not(.wfocus) .mapPaper[data-mode='slice'] #mapPane {
+    aspect-ratio: 2.65;
+    max-height: clamp(260px, 34vh, 385px);
+  }
+  .w1.ridge :is(#stats, .profileGuide) {
+    padding: 17px 19px;
+  }
+  .w1.ridge #stats {
+    gap: 12px;
+  }
+  .w1.ridge .reading {
+    padding: 14px 16px;
+  }
+  .w1.ridge .reading p {
+    margin-top: 5px;
+  }
+  .w1.ridge #cross {
+    height: clamp(148px, 18vh, 200px);
+  }
+  .w1.ridge .profilePaper {
+    padding: 12px 17px 9px;
+  }
+  .w1.ridge .mapBar {
+    height: 44px;
+  }
+}
+.w1.ridge .scopeLayer.rotating .diorama {
+  filter: none;
+}
+.w1.ridge .sectionSwatch {
+  width: 24px;
+  border: 1px solid #846321;
+  background: #ffe28a;
+  height: 5px;
+  border-radius: 4px;
+  flex: none;
+}
+.w1.ridge .mapTitle .guideLink {
+  min-height: 37px;
+  padding: 6px 12px;
+  margin-right: 10px;
+  font-size: 14px;
+  color: var(--teal);
+}
+.w1.ridge #stats .fine {
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.w1.ridge #stats .ends {
+  gap: 8px;
+}
+.w1.ridge dialog.ridgeTutorial {
+  width: min(460px, 94vw);
+}
+.w1.ridge .guideHead,
+.w1.ridge .guideControls {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  align-items: center;
+}
+.w1.ridge .guideHead b {
+  font-size: 18px;
+}
+.w1.ridge .guideHead span {
+  font-size: 13px;
+  color: #49636a;
+}
+.w1.ridge .guideBody svg {
+  display: block;
+  margin: 10px auto;
+  background: #f1f7f5;
+  border-radius: 12px;
+  width: 100%;
+  font-size: 13px;
+}
+.w1.ridge .guideBody h3 {
+  font-size: 16px;
+  color: #104d4e;
+  margin: 0 0 3px;
+}
+.w1.ridge .guideBody p {
+  font-size: 14px;
+  color: #445f6b;
+  line-height: 1.55;
+  min-height: 4.65em;
+}
+.w1.ridge .guideControls {
+  margin-top: 10px;
+}
+.w1.ridge .guideControls [data-w=guideNext] {
+  flex: 1;
+  flex-direction: row-reverse;
+}
+.w1.ridge .profilePaper .chartTitle {
+  margin-bottom: 4px;
+}
+.w1.ridge #chartFoot {
+  font-size: 13px;
+  line-height: 1.5;
+  gap: 4px 10px;
+}
+.w1.ridge .profilePaper #cross {
+  background: #f7faf9;
+  border-radius: 10px;
+}
+@media (max-width: 950px) {
+  .w1.ridge .ridgeSide {
+    grid-column: 1;
+    grid-row: auto;
+    order: 2;
+  }
+  .w1.ridge .profilePaper {
+    order: 1;
+  }
+  .w1.ridge .profileGuide {
+    display: none;
+  }
+  .w1.ridge #stats {
+    order: initial;
+  }
+  .w1.ridge .profilePaper {
+    padding: 10px 12px;
+  }
+  .w1.ridge .chartTitle {
+    margin: 0;
+  }
+}
+@media (max-width: 640px) {
+  .w1.ridge .mapTitle .guideLink {
+    padding: 7px 9px;
+    margin: 0;
+    font-size: 13px;
+  }
+  .w1.ridge .guideLink .wicon,
+  .w1.ridge #chartFoot .ic {
+    display: none;
+  }
+  .w1.ridge .mapTitle > .line:first-child {
+    flex: 1;
+    overflow: hidden;
+  }
+  .w1.ridge .mapTitle .arrows {
+    flex: none;
+  }
+  .w1.ridge #chartFoot {
+    justify-content: start;
+    font-size: 12px;
+  }
+  .w1.ridge .profilePaper #cross {
+    height: 152px;
+  }
+  .w1.ridge #stats .ends {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+@media (max-width: 950px) {
+  .w1.ridge .mapTitle > .line:first-child {
+    display: contents;
+  }
+  .w1.ridge .mapTitle {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 3px 8px;
+  }
+  .w1.ridge #location {
+    justify-self: start;
+    max-width: 100%;
+  }
+  .w1.ridge #challenge {
+    display: block;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    white-space: normal;
+    font-size: 14px;
+    margin-bottom: 5px;
+  }
+  .w1.ridge .mapPaper {
+    scroll-margin-top: 68px;
+  }
+  .w1.ridge:not(.wfocus) .mapPaper[data-mode='slice'] #mapPane {
+    aspect-ratio: 2.15;
+  }
+  .w1.ridge:not(.wfocus) .mapPaper[data-mode='model'] #mapPane {
+    aspect-ratio: 1.75;
+  }
+}
+@media (max-width: 640px) {
+  .w1.ridge .mapPaper {
+    scroll-margin-top: 105px;
+  }
+}
+@media (max-width: 360px) {
+  .w1.ridge .guideLink span {
+    display: none;
+  }
+  .w1.ridge .guideLink .wicon {
+    display: inline-block;
+  }
+}
+@media (min-width: 951px) and (max-height: 820px) {
+  .w1.ridge .geography.frame {
+    max-width: 1130px;
+  }
+  .w1.ridge:not(.wfocus) .mapPaper[data-mode='model'] #mapPane {
+    max-height: clamp(275px, 39vh, 320px);
+  }
+  .w1.ridge .profileGuide {
+    padding: 13px 17px;
+  }
+  .w1.ridge .guideBody svg {
+    width: min(100%, 248px);
+    margin: 6px auto;
+  }
+  .w1.ridge .guideBody p {
+    min-height: 0;
+  }
+}
+
+/* Keep the question and check action together directly under the phone map.
+   Once revealed, the profile again comes first. No fixed overlay on the map. */
+@media(max-width: 724px){
+ .w1.ridge .ridgeSide:has(.ballot){order:1}
+ .w1.ridge .geoDesk:has(.ballot) .profilePaper{order:2}
+ .w1.ridge .ridgeSide #stats:has(.ballot){
+    display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;
+    padding:12px;align-items:center
+ }
+ .w1.ridge .ridgeSide #stats:has(.ballot)>*{grid-column:1/-1;margin:0}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .reading{grid-row:1;padding:9px 12px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .reading h2{font-size:17px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .reading p{font-size:13px;line-height:1.45;margin-top:4px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .ballot{grid-column:1;grid-row:2;display:flex;gap:6px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) [data-do=vote]{flex:1;min-height:46px;padding:7px 5px;font-size:15px;white-space:nowrap}
+ .w1.ridge .ridgeSide #stats:has(.ballot) [data-do=reveal]{grid-column:2;grid-row:2;font-size:15px;min-height:46px;padding:7px 11px}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .fine{grid-row:3}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .spread{order:4}
+ .w1.ridge .ridgeSide #stats:has(.ballot) .ends{order:5}
+}
+@media(max-width:412px){
+ .w1.ridge .ridgeSide #stats:has(.ballot) button .ic{display:none}
+}

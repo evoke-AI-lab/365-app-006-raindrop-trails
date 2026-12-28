@@ -232,3 +232,9 @@ export function study(title, center, width, a, b, contour = 50) {
     tilt: 61,
   }
 }
+// Keep the sign-based sightline verdict distinct from the precision of its display.
+export function gapMetres(gap, digits = 0) {
+  const distance = Math.abs(gap)
+  if (distance > 0 && distance < 0.1) return '不足 0.1 m'
+  return Number(distance.toFixed(distance < 1 ? 1 : digits)) + ' m'
+}

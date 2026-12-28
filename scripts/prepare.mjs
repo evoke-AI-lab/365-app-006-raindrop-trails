@@ -1,3 +1,4 @@
+import { harbour } from './harbour.mjs'
 // Deterministic, app-local build. The inputs are versioned with this project.
 // No server request, identity or browser input participates in the bundle.
 import { build, transform } from 'esbuild'
@@ -34,7 +35,7 @@ for (const view of views) {
   const settings = view.constants ? JSON.parse(read(localFile(view.constants))) : {}
   const definitions = {...settings, 'process.env.NEXT_PUBLIC_BASE_PATH':base, 'process.env.NEXT_PUBLIC_365_SLUG':product.slug}
   const result = await build({
-    ...options, platform:'browser',format:'iife',bundle:true,write:false,
+    ...options, plugins:[harbour(base)], platform:'browser',format:'iife',bundle:true,write:false,
     entryPoints:[localFile(entry)],
     loader:{'.deflate':'base64','.webp':'dataurl','.jpg':'dataurl','.png':'dataurl','.mp3':'base64'},
     define:Object.fromEntries(Object.entries(definitions).map(([name,value])=>[name,JSON.stringify(value)])),

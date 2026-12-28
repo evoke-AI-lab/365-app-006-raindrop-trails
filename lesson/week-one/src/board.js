@@ -5,7 +5,10 @@ const target = {
     ['[data-do=reveal]', '揭曉', 'Eye'],
     ['[data-do=guess]', '再試', 'RotateCcw'],
   ],
-  puppet: [['[data-do=watch]', '播放全片', 'Play']],
+  puppet: [
+    ['[data-m=start]', '播放全片', 'Play'],
+    ['[data-do=watch]', '播放全片', 'Play'],
+  ],
   rain: [['[data-act=places]', '選地點', 'MapPin']],
   figures: [
     ['[data-w=mathSee]', '看解法', 'Eye'],
@@ -14,6 +17,7 @@ const target = {
   goals: [],
   blocks: [['[data-w=proof]', '看砌法', 'Lightbulb']],
   found: [
+    ['.mRoundNav [aria-label=下一關]', '下一關', 'ArrowRight'],
     ['[data-w=mPresent]', '估物件', 'Eye'],
     ['[data-w=mExport]', '看發明圖', 'Presentation'],
     ['.mPitch [data-w=mGather]', '拍照收集', 'Camera'],

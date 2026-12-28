@@ -69,7 +69,7 @@ export function outputActions(m, lab, view) {
   // Direct browser printing always starts with a blank student worksheet.
   // The explicit export buttons prepare their own one-off page selection.
   window.addEventListener('beforeprint', () => {
-    if (!$('#paper').childElementCount) sheets(m, s, 'student', s.tab === 'basin' && printable())
+    if ($('#lab') && !$('#paper').childElementCount) sheets(m, s, 'student', s.tab === 'basin' && printable())
   })
   window.addEventListener('afterprint', () => $('#paper').replaceChildren())
   function ready(kind, b) {

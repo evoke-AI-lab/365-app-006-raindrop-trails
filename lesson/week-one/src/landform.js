@@ -152,9 +152,11 @@ export function makePlot(c, onLoss, onRestore) {
     mesh = null,
     ratio = 0
   renderer.setClearColor(0, 0)
-  function size(w, h) {
+  function size(w, h, moving = false) {
     if (!w || !h) return
-    const d = Math.min(Math.max(1.55, window.devicePixelRatio || 1), 2, 2850 / w, 2100 / h)
+    const d = moving
+      ? Math.min(1.15, 1280 / w, 900 / h)
+      : Math.min(Math.max(1.55, window.devicePixelRatio || 1), 2, 2850 / w, 2100 / h)
     if (width === w && height === h && d === ratio) return
     width = w
     height = h
@@ -240,7 +242,7 @@ export function makePlot(c, onLoss, onRestore) {
   }
 }
 // Axis-aligned strips guarantee that the section down the middle is a real edge, including at low LOD.
-export function buildPlot(frame, { lift = 2, interval = 20, section = true, water, thin = false } = {}) {
+export function buildPlot(frame, { lift = 2, interval = 20, section = true, water, thin = false, orbit = false } = {}) {
   const { length, depth, sample } = frame
   const nx = Math.min(thin ? 288 : 490, Math.max(224, Math.ceil(length / 8))),
     nz = Math.ceil(nx * depth * 0.5) * 2
@@ -344,6 +346,9 @@ export function buildPlot(frame, { lift = 2, interval = 20, section = true, wate
     side: T.DoubleSide,
   })
   const root = new T.Group()
+  const surfaces = []
+  const positions = new T.BufferAttribute(pos, 3)
+  const shading = new T.BufferAttribute(data, 4)
   const dir = (z0, z1) => Array.from({ length: Math.abs(z1 - z0) + 1 }, (_, i) => z0 + i * Math.sign(z1 - z0))
   const front = new T.Group(),
     back = new T.Group()
@@ -390,10 +395,35 @@ export function buildPlot(frame, { lift = 2, interval = 20, section = true, wate
         index[k++] = a + str
         index[k++] = a + str + 1
       }
-    geo.setAttribute('position', new T.BufferAttribute(pos, 3))
-    geo.setAttribute('data', new T.BufferAttribute(data, 4))
+    geo.setAttribute('position', positions)
+    geo.setAttribute('data', shading)
     geo.setIndex(new T.BufferAttribute(index, 1))
-    group.add(new T.Mesh(geo, mat))
+    const surface = new T.Mesh(geo, mat)
+    group.add(surface)
+    if (orbit) {
+      // Collapse interior cells during rotation. Keep every vertex along the cut and walls
+      // so the fast surface meets the full-resolution edges without cracks.
+      const fast = new T.BufferGeometry()
+      const remap = new Uint32Array((stop - row + 1) * str)
+      for (let j = row, n = 0; j <= stop; j++)
+        for (let i = 0; i <= nx; i++, n++) {
+          const edge = i === 0 || i === nx || j === row || j === stop
+          remap[n] = edge ? j * str + i : (j - (j - row - 1) % 3) * str + i - (i - 1) % 3
+        }
+      const coarse = []
+      const offset = row * str
+      for (let i = 0; i < index.length; i += 3) {
+        const a = remap[index[i] - offset], b = remap[index[i + 1] - offset], c = remap[index[i + 2] - offset]
+        if (a !== b && b !== c && c !== a) coarse.push(a, b, c)
+      }
+      fast.setAttribute('position', positions)
+      fast.setAttribute('data', shading)
+      fast.setIndex(coarse)
+      const preview = new T.Mesh(fast, mat)
+      preview.visible = false
+      group.add(preview)
+      surfaces.push({ surface, preview })
+    }
     wall(
       group,
       dir(row, stop).map((j) => j * str),
@@ -426,6 +456,12 @@ export function buildPlot(frame, { lift = 2, interval = 20, section = true, wate
     uniforms,
     nx,
     nz,
+    moving(active) {
+      for (const { surface, preview } of surfaces) {
+        surface.visible = !active
+        preview.visible = active
+      }
+    },
     sight(m) {
       uniforms.coverage.value = m ? m.mode || 1 : 0
       if (!m) return

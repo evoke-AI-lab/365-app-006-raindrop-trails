@@ -2,6 +2,7 @@ import { id, $, on, panel, btn, icon, brand, esc } from './dom.js'
 import { openGuide } from './guide.js'
 import { classroom } from './board.js'
 import { page } from './lineup.js'
+let toolsReady = false, current
 export function mount(extend) {
   let wired = false,
     extra
@@ -25,9 +26,18 @@ export function mount(extend) {
     if (!wired) {
       wired = true
       extra = extend?.()
-      classroom(extra)
-      on({ learn: () => openGuide(extra) })
+      current = extra
+      if (!toolsReady) {
+        toolsReady = true
+        classroom({
+          canShow: () => current?.canShow?.() ?? true,
+          prepare: () => current?.prepare?.(),
+          leave: () => current?.leave?.(),
+        })
+        on({ learn: () => openGuide(current) })
+      }
     }
   }
   init()
+  return () => { current = extra }
 }

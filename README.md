@@ -1,8 +1,26 @@
-# 006　一滴雨流向哪裏？ / Follow the Rain
+# 004　香港地形實驗室 / Hong Kong Terrain Lab
 
-在香港地形圖放下雨滴，沿山坡追蹤兩條水路，用分水嶺解釋流向的改變。
+**2027-01-04　07:00　香港時間 / Hong Kong time**　·　[教師備課 / Teach](http://localhost:3651/?prepare=20#R01) · [學生預覽 / Student](http://localhost:3651/?ddstep=2#R01)
 
-Release two drops on a Hong Kong terrain model and trace their routes to explain what a watershed divides.
+「004」是公開日序。網址、儲存庫及舊作品沿用原有識別碼。調整日期時，只改 [日序資料](lesson/release.json)，並更新檢查和說明。正式時間由入口網站管理。
+
+Day 004 is the public number. Keep the registered URL, repository and file identity stable. Edit the [release data](lesson/release.json), documentation and test together when rescheduling. Only the portal controls when the app opens.
+
+在香港立體地圖選擇兩點，繪畫剖面、判斷視線，再追蹤雨滴，沿分水嶺圈出集水區。
+
+Explore Hong Kong in 3D, sketch an elevation profile, test sightlines, trace raindrops and map catchments.
+
+開啟 #R01 探索地形與視線，#rain 追蹤水流，#M018 預測兩滴雨會否相遇。兩項活動共用地形，各自保留作答。舊版 002 學習卡請在原活動開啟。舊版 006 學習卡請在「雨水與集水區」開啟。
+
+Use #R01 for sightlines, #rain for water flow or #M018 for the rain challenge. Open former 002 response cards in their original activity and former 006 cards in the water activity.
+
+用 #Q01 開始七站挑戰，或用 #tasks 選擇[八項地形任務](notices/week-one/TERRAIN.md)。[原 002 專案](https://github.com/evoke-AI-lab/365-app-002-ridge-sightlines)保留早期視線活動的版本記錄。
+
+Open #Q01 for the seven-stop challenge or #tasks for the [eight terrain investigations](notices/week-one/TERRAIN.md). The [former 002 repository](https://github.com/evoke-AI-lab/365-app-002-ridge-sightlines) preserves the history of the sightline activity.
+
+使用 `pnpm test:terrain` 核對資料及地形模型。執行 `pnpm offline` 便可製作由任務選單開始的單檔版 `dist/香港地形實驗室.html`。
+
+Run `pnpm test:terrain` to check the data and terrain models. Run `pnpm offline` to build the self-contained task menu at `dist/香港地形實驗室.html`.
 
 ## 使用方法
 
@@ -15,7 +33,7 @@ pnpm build
 pnpm start
 ```
 
-本機試用 <http://localhost:3651/#M018>。開發時可使用 `pnpm dev`。修改 `lesson/` 後執行 `pnpm lesson` 並重新載入。`public/work` 是建置結果。
+本機試用 <http://localhost:3651/#R01>。開發時可使用 `pnpm dev`。修改 `lesson/` 後執行 `pnpm lesson` 並重新載入。`public/work` 是建置結果。
 
 ## 365 入口
 
@@ -48,9 +66,10 @@ MIT 適用於程式碼。第三方程式、標誌、示例錄音、圖像和教�
 
 <img src="lesson/resources/app-icon.svg" width="48" height="48" alt="">  [課堂畫面 / Activity preview](catalogue/preview.webp)
 
-1. 選擇立體地形。開啟「教學」，選擇時間及提問，投影一條問題。結束投影後檢查剛才的操作是否保留。
+1. 在「地形與視線」繪畫剖面，再切換至「雨水與集水區」追蹤雨滴。開啟「教學」，選擇時間及提問，投影一條問題。結束投影後檢查剛才的操作是否保留。
 2. 「派題」只分享預設的活動和步驟。在同一裝置試用時可以列印任務紙。連結沿用入口的登入要求。
-3. 學生在「檔案」另存 `.dd365card`。這是三欄短答，作品本身須使用原有儲存或匯出方式。經學校原有渠道收回檔案後，在「看回應」開啟同一活動的學習卡，最多 50 張。
+3. 請學生在「回答」中下載這一題的功課 PDF，確認已找到檔案，再經學校指定渠道交回原檔。在「教學」→「看功課」可開啟同款活動的功課，最多 50 份。
+4. 下次續做請在「檔案」另行儲存進度。取消下載後提示會保留，找到最新作品檔才確認。派題不會傳送個人作品或令學生頁自動翻頁。
 
 教師桌和活動共用分頁，沒有獨立權限。只分享題目視窗。使用同頁投影時，先停止分享螢幕再返回回應。完成後清除回應、關閉分頁，並按校方指引處理已下載的檔案。
 
@@ -58,9 +77,10 @@ MIT 適用於程式碼。第三方程式、標誌、示例錄音、圖像和教�
 
 ## Classroom check
 
-1. Place a drop on either side of the ridge. Use the contours to predict each route, then run it. Open Teach, pick a duration and project a prompt. Return to the activity and check that the last change is still there.
+1. Sketch a profile in the sightlines activity, then switch to water and trace the two drops. Open Teach, pick a duration and project a prompt. Return to the activity and check that the last change is still there.
 2. Assign shares the preset and the step only. Print a task sheet for a local trial. Portal links keep the existing sign-in requirements.
-3. In Files, save a `.dd365card` separately from any native project or export. Collect the three short answers through the school's existing channel. Review opens up to 50 cards for the same activity and view.
+3. Download the response PDF, check Downloads and return the original through the school’s normal channel. Teach → Review accepts up to 50 responses from this activity.
+4. Save your editable work separately in Files. Confirm only after finding the latest file. Assigning a step never sends the project or moves a student’s page as the board advances.
 
 The desk shares this tab with the learner and has no role gate. Share only the question window. Stop screen sharing before returning to responses. Clear responses, close the tab and handle downloaded files according to the school's policy.
 

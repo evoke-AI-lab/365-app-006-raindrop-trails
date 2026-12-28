@@ -1,5 +1,5 @@
 import { $, button as btn, esc, sheet } from './ui.js'
-import { paperState, renderMap } from './cards.js'
+import { activityName, paperState, renderMap } from './cards.js'
 import { questionCode } from './practice.js'
 import { credit } from './elevation.js'
 import { lessonLink, matrix } from './invite.js'
@@ -35,7 +35,7 @@ export function project(m, s) {
   const clear = paperState(s, draw, false)
   let ro
   sheet(
-    'DD365　/　一滴雨流向哪裏？',
+    'DD365　/　' + activityName,
     `<div class="boardBody">
        <div class="boardMap">
          <div><div class="boardBrow">${name} <span>／</span> ${draw ? '圈集水區' : '判斷匯流'}</div>
@@ -50,7 +50,7 @@ export function project(m, s) {
          ${
            link
              ? `<div class="codebox"><input class="sr" tabindex="-1" aria-label="題目網址" readonly value="${esc(link)}">${btn('copy', '複製題目連結', 'Copy', 'light')}</div>`
-             : '<p>打開《一滴雨流向哪裏？》<br>選擇「課堂挑戰」，輸入題號</p>'
+             : '<p>打開《' + activityName + '》<br>選擇「課堂挑戰」，輸入題號</p>'
          }</div>
        </div>
      </div><div class="boardCredit">15 米格網　·　地形模擬，只供教學　　${esc(credit)}</div>`,

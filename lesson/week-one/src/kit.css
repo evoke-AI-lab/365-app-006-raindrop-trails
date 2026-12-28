@@ -83,15 +83,16 @@
   opacity: 0.44;
   cursor: default;
 }
+/* A selected view owns its foreground and background, also under the pointer. */
 @media (hover: hover) {
-  .w1 :is(.wbutton, .wx):not(:disabled):hover {
+  .w1 :is(.wbutton, .wx):not(:disabled, [aria-pressed='true']):hover {
     background-color: #ebf3f3;
     border-color: #b6cccb;
   }
-  .w1 .wbutton.fill:not(:disabled):hover {
+  .w1 .wbutton.fill:not(:disabled, [aria-pressed='true']):hover {
     background: #00554c;
   }
-  .w1 .wbutton.ghost:not(:disabled):hover {
+  .w1 .wbutton.ghost:not(:disabled, [aria-pressed='true']):hover {
     background: #6b929224;
   }
 }

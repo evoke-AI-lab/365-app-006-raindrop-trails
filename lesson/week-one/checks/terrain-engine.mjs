@@ -1,15 +1,20 @@
 import { test } from 'node:test'
+import { profile as sightProfile, surface, unpack } from '../../first-five/src/elevation.js'
+import { lesson as ridgeLesson } from '../../first-five/src/lessons.js'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 import { unzlibSync } from 'fflate'
 import { model, trace } from '../../watershed/src/water.js'
+import { laboratory } from '../../watershed/src/lab.js'
+import { catalogue as rainSites } from '../../watershed/src/places.js'
+import * as rainTasks from '../../watershed/src/practice.js'
 import { union } from '../../watershed/src/reservoir.js'
 import { geo, sites as pins } from '../../week-three/src/harbour/model.js'
 import * as E from '../src/terrain/engine.js'
 import { rainstorm, sunshine } from '../src/terrain/weather.js'
 import { crossings } from '../src/terrain/contours.js'
-import { exercise, mark } from '../src/terrain/syllabus.js'
+import { exercise, mark, topics } from '../src/terrain/syllabus.js'
 import { sketchModel, sketchError, sketchGraph } from '../src/terrain/sketch.js'
 import { explore, sectionReadout } from '../src/terrain/slice.js'
 import { comparison, instrument, readAt } from '../src/terrain/instruments.js'
@@ -17,6 +22,8 @@ import { paperScale } from '../src/terrain/worksheet.js'
 import { hike, tunnel, towers } from '../src/terrain/builders.js'
 import { cameraSet, puzzle, treasure, photo } from '../src/terrain/detectives.js'
 import { resolveCode } from '../src/codes.js'
+import { dd365Lessons } from '../../../lib/i18n.ts'
+import { mappedCode } from '../src/preset.js'
 import { classLink } from '../src/school.js'
 const file = (path) => readFileSync(new URL('../../' + path, import.meta.url))
 const m = model(
@@ -335,6 +342,10 @@ test('T03 plan, receiver and section agree at every site, including clear and sc
       assert.equal(s.target, explore(s, null))
       assert.equal(explore(s, row.d / end.d), s.target)
       assert.equal(sectionReadout(s, s.target).accent, !s.clear)
+      const task = sectionReadout(s, s.target, true)
+      assert(!/受阻|通視|淨空|最大遮擋/.test(JSON.stringify(task)))
+      assert(task.value.includes(row.line.toFixed(1)))
+      assert(task.hint.includes(row.z.toFixed(1)))
       assert.equal(exercise(2, lab).answer, clear ? 0 : 1)
       const sample = E.sampleLand(m, lab.a.v).land.findIndex((p) => E.dist(p.p, s.point) < 0.01)
       assert(sample >= 0)
@@ -360,6 +371,18 @@ test('T04 each reservoir gives two different destinations separated by high grou
     assert.equal(lab.divide, false)
     lab.act('divide')
     assert.equal(lab.divide, true)
+  }
+})
+test('T04 keeps the catchment off the plan and 3D surface until the explanation is shown', () => {
+  const lab = rainstorm(m, 0)
+  const q = exercise(3, lab)
+  // Terrain and the A/B markers are drawn separately. Before the reveal the
+  // answer layer must not ask for a canvas or touch either drawing context.
+  for (const layer of ['relief', 'model']) {
+    for (const checked of [false, true]) {
+      const state = { answer: '2', checked, shown: false }
+      assert.doesNotThrow(() => lab.paint(null, false, false, layer, { q, state }), layer)
+    }
   }
 })
 test('DSE exercises accept full-width input, protect leading zeroes and handle north wraparound', () => {
@@ -388,6 +411,9 @@ test('Each exercise tracks its live site, observation time and camera, with cons
       assert.equal(q.answer, s.s.alt <= 0 ? 2 : s.s.visible ? 0 : 1)
       assert(s.rows.every((r) => Number.isFinite(r.z)))
       assert(!sectionReadout(s, s.target).value.includes('NaN'))
+      const task = sectionReadout(s, s.target, true)
+      assert(!/夜間|山影內|有陽光|地平線下/.test(JSON.stringify(task)))
+      assert.equal(task.value, sectionReadout(s, s.target).value)
     }
     for (const [i, make] of [
       [0, hike],
@@ -731,6 +757,97 @@ test('T07 flags a gap near the portal and clears the marker after the exit is ma
   assert.match(report.html, /56\.9 m/)
 })
 
+test('T03 keeps a valid design, coverage and conclusion separate from rejected moves', () => {
+  const site = E.sites[0]
+  const lab = towers(m, site)
+  const posts = [site.top, [838134, 824613], [835731, 823518]]
+  for (const p of posts) lab.move(p)
+  const before = lab.result()
+  assert.equal(lab.evidence().res.reach, 3630)
+  assert(before.success)
+  lab.move(posts[0], 1)
+  const rejected = lab.result()
+  assert.deepEqual(lab.points(), posts)
+  assert.equal(rejected.html, before.html)
+  assert.match(rejected.warning, /100 米/)
+  lab.startDrag(1)
+  lab.move(posts[1], 1)
+  assert(!lab.result().success, 'a drag preview must not award a pass before release')
+  lab.move([837320, 824240], 1)
+  assert.notDeepEqual(lab.points(), posts)
+  lab.cancelDrag()
+  assert.deepEqual(lab.points(), posts)
+  assert.equal(lab.result().html, before.html)
+  lab.startDrag(1)
+  lab.move([837320, 824240], 1)
+  lab.endDrag(posts[0], 1)
+  assert.deepEqual(lab.points(), posts)
+  assert.match(lab.result().warning, /100 米/)
+  for (const height of [5, 15, 20, 25, 10, 20]) {
+    lab.act('height', height)
+    const r = lab.result()
+    assert(!r.warning)
+    assert(!r.html.includes('兩座塔'))
+    assert.equal(r.success, height >= 20)
+  }
+  assert.equal(lab.evidence().res.reach, 3375)
+  lab.act('post', 2)
+  lab.act('example', 1)
+  const section = lab.evidence()
+  const x = section.rows[section.target]
+  assert.equal(E.gridRef(section.point), '370241')
+  near(x.gap, 5.22245556, 0.0001)
+  near(section.rows.at(-1).gap, 1.6)
+  assert.match(exercise(2, lab).ask, /不計.*端點/)
+  assert.match(lab.result().html, /不計.*端點/)
+  lab.act('testpoint', 0)
+  lab.startDrag(1)
+  lab.endDrag([837320, 824240], 1)
+  assert.deepEqual(lab.points()[1], [837320, 824240])
+})
+
+test('T03 tags stay separate at 100 m and at clipped map corners', async () => {
+  const { towerTags, covers } = await import('../src/terrain/tower-labels.js')
+  const reserved = [{ x: 155, y: 570, w: 340, h: 75 }]
+  const corner = [[2.61, 577], [31.71, 565], [33.79, 547]].map((point) => ({ point, elevation: '494 m' }))
+  const pinned = towerTags(corner, false, reserved)
+  assert.equal(pinned.length, 3)
+  assert(pinned.every(({ x, y, w, h }) => x - w / 2 > 325 || y + h / 2 < 532.5), 'keep scale bar clear')
+  for (const small of [true, false]) {
+    for (const [x, y] of [[420, 300], [2, 2], [838, 598], [2, 598], [838, 2]]) {
+      for (const scale of [1, 1.5, 2, 2.5, 3]) {
+        const dx = (x < 200 ? 1 : -1) * scale
+        const dy = (y < 200 ? 1 : -1) * scale
+        const entries = [[x, y], [x + dx * 20, y + dy * 10], [x, y + dy * 24]]
+          .map((point, i) => ({ point, key: String(i + 1), elevation: '494 m' }))
+        const tags = towerTags(entries, small)
+        assert.equal(tags.length, 3)
+        for (const [j, tag] of tags.entries()) {
+          const { x, y, w, h } = tag
+          assert(x - w / 2 >= 0 && x + w / 2 <= 840 && y - h / 2 >= 0 && y + h / 2 <= 600)
+          assert(covers(tag, [x, y]))
+          assert(!entries.some(e => covers(tag, e.point, 8)))
+          for (const prev of tags.slice(0, j)) {
+            assert(Math.abs(x - prev.x) >= (w + prev.w) / 2 + 3 || Math.abs(y - prev.y) >= (h + prev.h) / 2 + 3)
+          }
+        }
+      }
+    }
+  }
+})
+
+test('T03 tower spacing uses the exact inclusive 100 metre limit', () => {
+  const { x, y } = E.sites[0]
+  for (const [dx, dy] of [[90, 0], [90, 30], [99.9999, 0], [100, 0], [60, 80], [90, 45]]) {
+    const lab = towers(m, E.sites[0])
+    lab.act('peak')
+    lab.move([x - dx, y + dy])
+    const allowed = Math.hypot(dx, dy) >= 100
+    assert.equal(lab.points().length, allowed ? 2 : 1)
+    assert.equal(Boolean(lab.result().warning), !allowed)
+  }
+})
+
 test('T03 a near-tangent shot must state the sign even when heights round to the same millimetre', () => {
   const site = E.sites[0]
   const lab = towers(m, site)
@@ -773,4 +890,307 @@ test('One decimal classroom responses allow half a unit in the last place on eit
       assert.equal(mark(q, (q.answer + side * 0.1).toFixed(1)), false)
     }
   }
+})
+
+test('Thin obstacles remain visible in the plotted and exported sightline at the last blocked step', () => {
+  const terrain = surface(unpack(file('first-five/art/terrain.deflate')))
+  for (const [i, height] of [[0, 327.2], [1, 926.2], [3, 653.1], [6, 900.7]]) {
+    const { a, b } = ridgeLesson(i)
+    const section = sightProfile(terrain, a, b, 1.6, height)
+    assert(section.blocked)
+    assert(section.path.some(v => v.t === section.first.t))
+    assert.equal(Math.max(...section.path.map(v => v.diff)), section.worst.diff)
+    assert(section.path.every((v, j, path) => j === 0 || path[j - 1].t < v.t))
+    assert(!sightProfile(terrain, a, b, 1.6, height + 0.1).blocked)
+  }
+})
+
+test('The T03 lesson points at the view on the map and long written answers disclose the native limit', async () => {
+  const { writingCount } = await import('../src/terrain/study-drafts.js')
+  assert(topics[2][2].includes('通視剖面'))
+  for (const n of [180, 240]) {
+    assert.match(writingCount('', n), new RegExp('0 / ' + n))
+    assert.match(writingCount('字'.repeat(n - 1), n), new RegExp((n - 1) + ' / ' + n))
+    assert.match(writingCount('字'.repeat(n), n), new RegExp(n + ' 字上限'))
+    assert.match(writingCount('字'.repeat(n - 2) + '🧭', n), new RegExp(n + ' 字上限'))
+  }
+})
+
+test('Check a classroom fragment before replacing a live map, at every published gauge', () => {
+  const lab = laboratory(m)
+  const sizes = new Set()
+  for (const site of rainSites) {
+    lab.open(site)
+    for (const type of ['M', 'D', 'A', 'B']) {
+      const code = rainTasks.questionCode(lab.s.p, type)
+      const data = rainTasks.readCode(m, code)
+      if (type === 'M' || type === 'D') {
+        assert.equal(rainTasks.assignableCode(m, data), code)
+        continue
+      }
+      lab.select(data.leg)
+      for (const [i, gauge] of data.p.legs[data.leg].cells.entries()) {
+        lab.gauge(i)
+        const size = lab.s.gauge.size
+        sizes.add(size)
+        const expected = size < 8 ? '' : rainTasks.questionCode(data.p, type, gauge)
+        assert.equal(rainTasks.assignableCode(m, { ...data, gauge }), expected, code + '/' + i)
+      }
+    }
+  }
+  for (const size of [1, 4, 5, 7, 8, 9, 22]) assert(sizes.has(size), 'missing size ' + size)
+  for (const code of ['B42G-70NT-7TJ0-01T', 'B020-00R', 'M019']) {
+    assert.equal(rainTasks.assignableCode(m, rainTasks.readCode(m, code)), '')
+  }
+  for (const code of ['A42G-70NT-3NQ0-01X', 'A020-2C1', 'B42G-70NT-7TJN']) {
+    const data = rainTasks.readCode(m, code.replaceAll('-', ''))
+    assert.equal(rainTasks.assignableCode(m, data), code)
+  }
+})
+
+test('A saved short reach opens at the same P for inspection, never for grading', () => {
+  const lab = laboratory(m)
+  lab.code(rainTasks.readCode(m, 'B42G-70NT-7TJ0-01T'))
+  assert.equal(lab.s.gauge.size, 5)
+  assert.equal(lab.s.index, 1)
+  assert.equal(lab.s.active, 1)
+  assert.equal(lab.s.tab, 'basin')
+  assert.equal(lab.s.task, '')
+  assert.equal(lab.ask('draw'), false)
+  assert.equal(lab.grade(), false)
+  assert.equal(rainTasks.assignmentCode(lab.s), '')
+  lab.gauge(2)
+  assert.equal(lab.s.gauge.size, 22)
+  assert.equal(rainTasks.assignmentCode(lab.s), 'B42G-70NT-7TJN')
+  assert.equal(lab.ask('draw'), true)
+  assert.equal(lab.s.task, 'draw')
+})
+
+test('Catchment jump controls only offer a different reachable position on this route', async () => {
+  const { gaugeTargets } = await import('../../watershed/src/advice.js')
+  const p = { legs: [{ cells: [8, 9, 10] }, { cells: [9, 10] }], meet: true, joins: [1, 0] }
+  const at = (active, index) => gaugeTargets({ p, active, index })
+  assert.deepEqual(at(0, 0), { junction: 1, end: 2 })
+  assert.deepEqual(at(0, 1), { junction: null, end: 2 })
+  assert.deepEqual(at(0, 2), { junction: 1, end: null })
+  assert.deepEqual(at(1, 0), { junction: null, end: 1 })
+  assert.deepEqual(at(1, 1), { junction: 0, end: null })
+  p.legs[1].cells = [4]
+  p.meet = false
+  assert.deepEqual(at(1, 0), { junction: null, end: null })
+  assert.deepEqual(at(0, 0), { junction: null, end: 2 })
+})
+
+test('The live exploration, meeting and catchment codes stay distinct at one site', () => {
+  const lab = laboratory(m)
+  for (const code of ['D019', 'D02A', 'M018', 'M42G-70NT-3NQ6', 'A42G-70NT-3NQ0-01X', 'B42G-70NT-7TJN']) {
+    lab.code(rainTasks.readCode(m, code))
+    assert.equal(rainTasks.assignmentCode(lab.s), code)
+  }
+  lab.code(rainTasks.readCode(m, 'D019'))
+  assert.equal(rainTasks.assignmentCode(lab.s, false), 'M018')
+  assert.equal(rainTasks.assignmentCode(lab.s), 'D019')
+  assert(lab.ask('meet'))
+  assert.equal(rainTasks.assignmentCode(lab.s), 'M018')
+  lab.back()
+  assert.equal(rainTasks.assignmentCode(lab.s), 'D019')
+})
+
+test('The same eight-cell rule applies to the map, challenges and reopening', () => {
+  for (const size of [0, 1, 4, 5, 7, 8, 9, 22]) {
+    assert.equal(rainTasks.canDraw({ size }), size >= 8)
+  }
+  const lab = laboratory(m)
+  lab.code(rainTasks.readCode(m, 'A020-2C1'))
+  assert.equal(lab.s.index, 76)
+  assert.equal(lab.s.gauge.size, 3442)
+  assert.equal(rainTasks.assignmentCode(lab.s), 'A020-2C1')
+  lab.code(rainTasks.readCode(m, 'A42G-70NT-3NQC'))
+  assert.equal(rainTasks.assignmentCode(lab.s), 'A42G-70NT-3NQC')
+  lab.code(rainTasks.readCode(m, 'M42G-70NT-3NQ6'))
+  assert.equal(rainTasks.assignmentCode(lab.s), 'M42G-70NT-3NQ6')
+})
+
+test('A graded map still contains work until it is saved or deliberately discarded', () => {
+  const lab = laboratory(m)
+  lab.code(rainTasks.readCode(m, 'M42G-70NT-3NQ6'))
+  assert.equal(rainTasks.hasAttempt(lab.s), false)
+  lab.s.reason = '合成測試'
+  assert.equal(rainTasks.hasAttempt(lab.s), true)
+  lab.s.guess = 'no'
+  assert.equal(lab.grade(), true)
+  assert.equal(rainTasks.hasAttempt(lab.s), true)
+  lab.back()
+  assert.equal(rainTasks.hasAttempt(lab.s), false)
+  lab.code(rainTasks.readCode(m, 'A42G-70NT-3NQC'))
+  lab.addInk([840000, 821000], true)
+  assert.equal(rainTasks.hasAttempt(lab.s), true)
+  lab.undoInk()
+  assert.equal(rainTasks.hasAttempt(lab.s), false)
+})
+
+test('Local terrain plans use only canonical choices', async () => {
+  const { terrainTask } = await import('../../room/terrain-task.mjs')
+  const main = dd365Lessons.main, rain = main.rain
+  for (const code of ['B42G-70NT-7TJN', 'A020-2C1', 'M42G-70NT-3NQ6', 'A42G-70NT-3NQC']) {
+    const item = terrainTask(rain, code)
+    assert.equal(item.code, code)
+    assert.equal(item.start, '#' + code)
+    assert.equal(item.privateMap, code.includes('42G'))
+    assert(!JSON.stringify([item.ask, item.coach, item.topic]).includes('西灣山'))
+  }
+  const key = mappedCode(ridgeLesson(0))
+  const custom = terrainTask(main, key)
+  assert.equal(custom.code, key)
+  assert.equal(custom.privateMap, true)
+  for (const code of ['M019', 'R09', 'B42G-70NT-7TJE', 'X'.repeat(26), 'A01E?secret']) {
+    assert.equal(terrainTask(rain, code), null)
+    assert.equal(terrainTask(main, code), null)
+  }
+})
+
+test('Local map examples keep the observation point for each route', async () => {
+  const { terrainTask } = await import('../../room/terrain-task.mjs')
+  const rain = dd365Lessons.main.rain
+  for (const path of ['B42G-70NT-7TJ0-01T', 'B020-00R']) {
+    const example = terrainTask(rain, 'RAIN-OBSERVE-' + path)
+    assert.equal(example.code, 'RAIN-OBSERVE')
+    assert.equal(example.localPath, path)
+  }
+  assert.equal(terrainTask(rain, 'A020-2C1').topic.en, 'Lantau Peak · Catchment A · gauge P')
+  for (const tail of ['M018', '', 'B020-00R', 'private']) {
+    assert.equal(terrainTask(rain, 'RAIN-OBSERVE-' + tail), null)
+  }
+})
+
+test('The sun exercise refuses impossible or incomplete dates and never grades the preceding date under them', () => {
+  const sun = sunshine(m, E.sites[0])
+  sun.move([836879, 823953], 0)
+  sun.act('time', 480)
+  assert(!sun.result().success)
+  sun.act('time', 780)
+  assert(sun.result().success)
+  assert.equal(E.sunDay(m, [836879, 823953], 355).sum, 410)
+  assert.equal(E.sunDay(m, [837320, 823760], 355).sum, 640)
+  for (const bad of ['', '2027-02-29', '2027-04-31', '2028-01-01', '2027-2-28', '2026-12-31']) {
+    sun.act('start')
+    sun.act('date', bad)
+    assert.equal(sun.date(), null)
+    assert(!sun.tick())
+    assert(!sun.result().success)
+    sun.act('restoreDate')
+    assert.equal(sun.date().date, '2027-12-22')
+  }
+  for (const day of E.calendar) {
+    sun.act('date', day.date)
+    assert.equal(sun.date().i, day.i)
+  }
+  sun.act('date', '2027-02-28')
+  assert(!sun.result().success)
+  sun.act('day', 355)
+  sun.act('time', 420)
+  assert.match(sun.result().html, /天文台.*0°/)
+})
+
+test('A DSE draft follows its route, keeps its own sketch and is acknowledged only by a matching record', async () => {
+  const { studyDraft, hasPractice, saveToNotebook } = await import('../src/terrain/study-drafts.js')
+  const session = {}, q = { intro: '1773 m', ask: 'Ratio', answer: 4.6 }
+  const model = { points: [{ p: [5, 6], z: 7 }] }
+  const first = studyDraft(session, q, model, [[0, 1], [2, 3]])
+  assert.equal(hasPractice(session), false)
+  first.answer = '4.6'
+  first.plot = { values: [167, 264, 323, 330, 408] }
+  first.note = 'same route'
+  assert(hasPractice(session, true))
+  const changed = studyDraft(session, q, model, [[0, 1], [2, 4]])
+  assert.equal(changed.answer, '')
+  assert.notEqual(studyDraft(session, { ...q, intro: '1360 m' }, model, [[0, 1], [2, 3]]), first)
+  assert.equal(studyDraft(session, { ...q }, structuredClone(model), [[0, 1], [2, 3]]), first)
+  saveToNotebook(first)
+  assert(hasPractice(session))
+  assert(!hasPractice(session, true))
+  first.plot.values[2]++
+  assert(hasPractice(session, true))
+  first.plot.values[2]--
+  assert(!hasPractice(session, true))
+  changed.note = 'new route'
+  assert(hasPractice(session, true))
+  assert(!hasPractice({}))
+})
+
+test('The plan PDF has selectable Unicode and reading order without an import envelope', async () => {
+  const { imagePDF } = await import('../../room/sheet-pdf.mjs')
+  const content = '測試坡度 🌏 ' + String.fromCodePoint(0x20BB7)
+  const row = { value: content, x: 42, top: 52, size: 11, width: 99, role: 'H1',
+    advances: Array.from(content, () => 1000) }
+  const pdf = imagePDF([new Blob(['dummy'])], [[row]], 'zh-HK')
+  assert(!(await pdf.text()).includes('%DD365-Response'))
+  const data = await pdf.text()
+  for (const part of ['/StructTreeRoot', '/Marked true', '/Lang (zh-HK)', '/ToUnicode', '/H1', '3 Tr', 'D842DFB7', '1000 0 0 -185 1000 820 d1'])
+    assert(data.includes(part), part)
+  const [start] = data.split('startxref\n').slice(1)
+  assert.equal(data.slice(parseInt(start), parseInt(start) + 4), 'xref')
+})
+
+test('Moving B along its visible transect keeps the slider origin, including after undo', () => {
+  const lab = laboratory(m)
+  lab.code(rainTasks.readCode(m, 'D019'))
+  const { s } = lab
+  const start = s.p.b, j = s.track.zero
+  for (let i = 1; i <= 3; i++) {
+    assert.equal(lab.move(s.p.b - 1, 1), true)
+    assert.equal(s.track.ids[s.track.zero], start)
+    assert.equal(s.step, j - i)
+    assert.equal(s.previous, start - i + 1)
+  }
+  assert.equal(s.p.meet, true)
+  lab.undo()
+  assert.equal(s.track.ids[s.track.zero], start)
+  assert.equal(s.step, j - 2)
+  assert.equal(s.p.meet, false)
+  lab.slide(j - 3)
+  assert.equal(s.p.meet, true)
+})
+
+test('An exact map probe only accepts missed or excess land and starts at the chosen cell', async () => {
+  const { id } = await import('../../watershed/src/grid.js')
+  const lab = laboratory(m)
+  lab.code(rainTasks.readCode(m, 'B42G-70NT-7TJN'))
+  for (const xy of [[844276.5,810031.5],[844351.5,810031.5],[844351.5,810106.5],[844276.5,810106.5]])
+    lab.addInk(xy, true)
+  assert(lab.grade())
+  const { s } = lab
+  const { correct, missed, extra } = s.answer
+  assert.deepEqual([correct, missed, extra], [10, 12, 15])
+  for (const [x, y, which] of [[844355,810125,'miss'],[844280,810050,'extra'],[844340,810125,'miss']]) {
+    const cell = id(x,y)
+    assert(lab.tryDrop(null, cell))
+    assert.equal(s.answer.demo.cells[0], cell)
+    assert.equal(s.answer.which, which)
+    assert.equal(s.answer.demo.cells.includes(s.gauge.point), which === 'miss')
+  }
+  const previous = s.answer
+  assert.equal(lab.tryDrop(null, id(844340,810095)), false)
+  assert.equal(lab.tryDrop(null, -1), false)
+  assert.equal(s.answer, previous)
+})
+
+test('Station prompts follow the assigned map, including cross-view challenges', async () => {
+  const { stationMatches } = await import('../src/terrain/station.js')
+  const rain = { mode:'rain', a:[120, 15], b:[240, 15], origin:[240, 15], axis:'ew', task:'' }
+  const ridge = { ...rain, mode:'ridge', eyeA:1.6, eyeB:1.6 }
+  for (let i = 0; i < 7; i++) {
+    const source = i === 3 ? ridge : rain
+    assert(stationMatches(i, source, source))
+    assert(!stationMatches(i, source, { ...source, a:[300, 90] }))
+  }
+  assert(stationMatches(0, rain, { ...rain, b:[195, 15] }))
+  assert(!stationMatches(0, rain, { ...rain, axis:'ns' }))
+  assert(stationMatches(1, rain, ridge))
+  assert(stationMatches(2, rain, ridge))
+  assert(!stationMatches(1, rain, { ...ridge, eyeB:48 }))
+  assert(stationMatches(3, ridge, { ...ridge, eyeB:327.3 }))
+  assert(!stationMatches(3, ridge, { ...ridge, eyeA:12 }))
+  assert(!stationMatches(6, rain, ridge))
+  assert(!stationMatches(6, rain, { ...rain, b:[195, 15] }))
 })

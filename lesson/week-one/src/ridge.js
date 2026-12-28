@@ -1,6 +1,7 @@
 import { $, $$, on, icon, btn, clamp, reduced, panel, tell, dl } from './dom.js'
 import { mappedCode, mappedFrom } from './preset.js'
 import { territory } from './field.js'
+import { labText } from '../../text.js'
 import { frameFor, minimumEye, towards } from './sight.js'
 import { makePlot, buildPlot } from './landform.js'
 import { horizon } from './horizon.js'
@@ -109,15 +110,27 @@ export function extend(lab) {
     }
     sync()
   }
+  function customStudy() {
+    const { s, at } = api.read()
+    const key = mappedCode(s)
+    const q = mappedFrom(key)
+    if (!q) return ''
+    try {
+      profile(at, q.a, q.b, q.eyeA, q.eyeB)
+    } catch {
+      return ''
+    }
+    return key
+  }
   function sync() {
-    const { s, pf, at } = api.read()
+    const { s, pf, at, studyRevision } = api.read()
     const site=locationIndex(s)
-    pane.dataset.exercise=site<0?'R01':'R0'+(site+1)
+    pane.dataset.exercise = site < 0 ? customStudy() || 'RIDGE-LOCAL' : 'R0' + (site + 1)
     pane.dataset.observation=s.reveal && site>=0
       ? 'A 離地 '+s.eyeA.toFixed(1)+' 米，B 離地 '+s.eyeB.toFixed(1)+' 米，'+(pf.blocked?'視線受阻。':'未見地形遮擋。')
       : ''
     const live = !!engine && !lost
-    const key = [s.a, s.b, s.eyeA].join(',')
+    const key = [studyRevision, s.a, s.b, s.eyeA].join(',')
     latestKey = key + ',' + s.eyeB + ',' + s.reveal
     if (key !== placeKey) {
       placeKey = key
@@ -164,7 +177,7 @@ export function extend(lab) {
     overlay.setAttribute(
       'aria-label',
       mode === 'field'
-        ? '可見區。點選陸地放置 C，方向鍵移動 C。黃金色疏線表示看得見，深藍色表示受阻。'
+        ? field.empty() ? labText('labNoLand') + labText('labLandTip') : '可見區。點選陸地放置 C，方向鍵移動 C。黃金色疏線表示看得見，深藍色表示受阻。'
         : '立體地形，拖動轉向，雙擊回正。選「剖開」查看視線與山勢。',
     )
     pane.tabIndex = active ? -1 : 0
@@ -207,20 +220,25 @@ export function extend(lab) {
         !baseline.blocked || guess < 1 || startH + guess > 1000 || !pf.blocked || Math.abs(delta - guess) < 0.05
       if (edge || near) shortcut.hidden = false
       shortcut.dataset.v = edge ? 'minus' : near ? 'plus' : 'guess'
-      shortcut.textContent = edge ? '減 0.1 m' : near ? '加 0.1 m' : '試加 ' + guess + ' m'
+      shortcut.textContent = edge ? '減 0.1 m' : near ? '加 0.1 m' :
+        labText('labTarget', { height: (startH + guess).toFixed(1) })
       $('.heightReason').textContent = showKey
         ? atH < 0
           ? '按 15 米地形格網，固定 A，即使 B 離地 1,000 米仍有遮擋。'
           : '固定 A，按 15 米格網試算，B 最低離地 ' + atH.toFixed(1) + ' 米便通視。0.1 米是調節幅度，換用較細格網可得不同結果。'
-        : baseline.blocked
-          ? delta > 0.01
-            ? 'B 升高了 ' +
-              delta.toFixed(1) +
-              ' 米，原本受阻最嚴重的位置，視線只升高了 ' +
-              (delta * high.t).toFixed(1) +
-              ' 米。'
-            : '原本地形最多高出視線 ' + gapMetres(high.diff, 1) + '。只升 B，這裏的視線會升高多少？'
-          : '視線已越過山脊。試調低 B，或在平面圖上拖動兩點，再作預測。'
+        : pf.peak.z <= 0.1
+          ? labText('labSea')
+          : delta < -0.01
+            ? labText('labLower', { start: startH.toFixed(1), drop: (-delta).toFixed(1) })
+            : !baseline.blocked
+              ? labText('labClear')
+              : delta > 0.01
+                ? labText('labDelta', {
+                    start: startH.toFixed(1),
+                    rise: delta.toFixed(1),
+                    lift: (delta * high.t).toFixed(1),
+                  })
+                : '原本地形最多高出視線 ' + gapMetres(high.diff, 1) + '。只升 B，這裏的視線會升高多少？'
     }
     repaint()
   }
@@ -335,10 +353,11 @@ export function extend(lab) {
         p = q
       }
       flush()
-      if (cut && f > 0.64 && pf.worst.diff > 0.1) {
+      if (cut && f > 0.64 && pf.blocked) {
         const x = spot(pf.worst.t, pf.worst.z),
           y = spot(pf.worst.t, pf.worst.line)
         lines(ctx, [x, y], '#ff8553', 2, '#25223087')
+        if (Math.abs(x[1] - y[1]) < 4) drawPin(ctx, x, w, h, '', '#ff603b', true)
         pill(
           ctx,
           clamp(x[0], 52, w - 52),
@@ -448,6 +467,7 @@ export function extend(lab) {
   overlay.onpointercancel = overlay.onlostpointercapture = finish
   overlay.ondblclick = home
   overlay.onkeydown = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
     if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', '+', '-', '='].includes(e.key)) return
     e.preventDefault()
     e.stopPropagation()
@@ -574,18 +594,7 @@ export function extend(lab) {
       prev = false
       setMode('model')
     },
-    custom: () => {
-      const { s, at } = api.read()
-      const key = mappedCode(s)
-      const q = mappedFrom(key)
-      if (!q) return ''
-      try {
-        profile(at, q.a, q.b, q.eyeA, q.eyeB)
-      } catch {
-        return ''
-      }
-      return key
-    },
+    custom: customStudy,
     getCode: () => {
       const { s } = api.read()
       const i = locationIndex(s)
@@ -613,6 +622,10 @@ function drawFlat(c, w, h, p, cursor) {
     3,
     '#984222',
   )
+  for (const { entry, exit } of p.blockedRuns) {
+    lines(c, [[xp(entry.t), yp(entry.line)], [xp(exit.t), yp(exit.line)]], '#ff603b', 4)
+  }
+  if (p.first) drawPin(c, [xp(p.first.t), yp(p.first.line)], w, h, '', '#ff603b', true)
   drawPin(c, [xp(0), yp(p.start)], w, h, 'A', '#007665')
   drawPin(c, [xp(1), yp(p.end)], w, h, 'B', '#bd5525')
   if (cursor != null) drawPin(c, [xp(cursor), yp(p.read(cursor).z)], w, h, '', '#e6733a', true)

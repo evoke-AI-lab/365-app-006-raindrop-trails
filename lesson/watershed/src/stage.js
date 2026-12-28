@@ -319,6 +319,8 @@ export function stage(m, el, scene, events) {
     else if (r.type === 'grab') {
       if (!r.moved && !cancel) events.select(r.grab)
       else events.dragEnd(cancel)
+    } else if (!cancel && !r.moved && r.type !== 'pinch' && scene().answer) {
+      events.probeCell(pick(pt))
     } else if (
       !cancel &&
       !r.moved &&
@@ -347,6 +349,7 @@ export function stage(m, el, scene, events) {
     { passive: false },
   )
   front.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || (e.altKey && ['+', '-', '=', '0'].includes(e.key))) return
     const current = scene()
     if (current.solo && current.hide && !current.pan && !e.shiftKey) {
       if (e.key === 'Escape') {
@@ -390,8 +393,10 @@ export function stage(m, el, scene, events) {
     e.preventDefault()
     const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft'),
       dy = Number(e.key === 'ArrowDown') - Number(e.key === 'ArrowUp')
-    if (e.shiftKey || scene().lock || scene().basin) {
-      if (scene().plan) move(cam.pan(-dx * 36, -dy * 36))
+    if (current.basin && !current.lock && !e.shiftKey) {
+      events.stepGauge(dx || -dy)
+    } else if (e.shiftKey || current.lock) {
+      if (current.plan) move(cam.pan(-dx * 36, -dy * 36))
       else move({ ...view, angle: norm(view.angle + dx * 8), tilt: clip(view.tilt + dy * 4, 7, 66) })
     } else events.nudge(dx, dy)
   })

@@ -133,6 +133,25 @@ export function pair(m, a, b) {
   }
 }
 
+function addUpstream(f, i, stack) {
+  for (let j = 0; j < 8; j++) {
+    const p = i + delta[j]
+    if ((f[p] & 63) === ((j + 4) & 7)) stack.push(p)
+  }
+}
+
+// Check a link without allocating a second full catchment or touching the
+// live laboratory. Stop as soon as enough cells have been found.
+export function hasUpstream(m, root, minimum) {
+  if (!dry(m, root)) return false
+  const stack = [root]
+  while (stack.length) {
+    if (--minimum <= 0) return true
+    addUpstream(m.f, stack.pop(), stack)
+  }
+  return false
+}
+
 // A depth-first traversal of the reverse D8 tree. Subtrees occupy contiguous
 // ranges in 'cells', so dragging the gauge changes an interval, not a flood
 // fill. No territory-wide array per catchment. One-based ordinals reserve
@@ -156,10 +175,7 @@ export function basin(m, root, roots = [root]) {
     if (y > v) v = y
     cells.push(i)
     if (cells.length > SIZE) throw Error('水路資料不完整')
-    for (let j = 0; j < 8; j++) {
-      const p = i + delta[j]
-      if ((f[p] & 63) === ((j + 4) & 7)) stack.push(p)
-    }
+    addUpstream(f, i, stack)
   }
   const width = r - l + 1
   const grid = new Uint32Array(width * (v - u + 1))

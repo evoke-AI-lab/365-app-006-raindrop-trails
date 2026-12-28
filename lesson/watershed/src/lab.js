@@ -3,7 +3,7 @@ import { pair, dry, treesFor, gate } from './water.js'
 import { clip } from './elevation.js'
 import { LAKE } from './grid.js'
 import { union } from './reservoir.js'
-import { assess, trial } from './practice.js'
+import { assess, trial, canDraw } from './practice.js'
 
 export function laboratory(m) {
   const get = treesFor(m),
@@ -92,25 +92,28 @@ export function laboratory(m) {
     paths(pair(m, v.a, v.b))
     track(v.axis, v.origin)
   }
-  function move(i, k, { save = true, slide = false } = {}) {
+  function move(i, k, { save = true } = {}) {
     if (!dry(m, i) || s.task) return false
     const a = k ? s.p.a : i,
       b = k ? i : s.p.b
     if (a === b) return false
     if (save && (s.p.a !== a || s.p.b !== b)) remember()
-    s.previous = k === 1 && slide && Math.abs(s.track.ids.indexOf(i) - s.step) === 1 ? s.p.b : null
+    // A key press, slider change and pointer movement on the same transect
+    // share a reference cell. Only a new transect needs a new origin.
+    const j = k === 1 ? s.track.ids.indexOf(i) : -1
+    s.previous = j >= 0 && Math.abs(j - s.step) === 1 ? s.p.b : null
     s.active = k
     paths(pair(m, a, b))
-    if (slide) s.step = s.track.ids.indexOf(i)
+    if (j >= 0) s.step = j
     else track(s.track.axis)
     return true
   }
   function slide(j) {
     if (j === s.step) return
-    move(s.track.ids[j], 1, { slide: true })
+    move(s.track.ids[j], 1)
   }
   function tab(t) {
-    if (t === 'basin' && s.gauge.size < 8 && s.regions[1 - s.active].size > 7) select(1 - s.active)
+    if (t === 'basin' && !canDraw(s.gauge) && canDraw(s.regions[1 - s.active])) select(1 - s.active)
     s.tab = t
     s.whole = null
   }
@@ -118,6 +121,7 @@ export function laboratory(m) {
     if (!s.task && s.tab === 'basin' && s.lake >= 0) s.whole = s.whole ? null : water(s.lake)
   }
   function ask(type) {
+    if (type === 'draw' && !canDraw(s.gauge)) return false
     const back = { tab: s.tab, plan: s.plan, active: s.active, whole: s.whole, slots: s.slots.slice() }
     s.whole = null
     clearTask()
@@ -125,6 +129,7 @@ export function laboratory(m) {
     s.task = type
     s.plan = true
     s.tab = type === 'draw' ? 'basin' : 'flow'
+    return true
   }
   function back() {
     if (!s.task) return
@@ -138,7 +143,7 @@ export function laboratory(m) {
       s.answer = { right: (s.guess === 'yes') === s.p.meet }
       return true
     }
-    if (s.task === 'draw') {
+    if (s.task === 'draw' && canDraw(s.gauge)) {
       s.answer = assess(m, s.gauge, s.poly)
       return !!s.answer
     }
@@ -164,7 +169,7 @@ export function laboratory(m) {
     select(data.leg)
     gauge(s.p.legs[s.active].cells.indexOf(data.gauge))
     s.tab = 'basin'
-    ask('draw')
+    return ask('draw')
   }
   function display() {
     const { task, answer, active, pan, p, site, plan, gauge, tab, regions } = s
@@ -201,8 +206,12 @@ export function laboratory(m) {
   function undoInk() {
     if (s.pens.length) s.poly.length = s.pens.pop()
   }
-  function tryDrop(which) {
-    s.answer = trial(m, s.answer, which, s.gauge)
+  function tryDrop(which, cell) {
+    if (s.task !== 'draw' || !s.answer) return false
+    const next = trial(m, s.answer, which, s.gauge, cell)
+    if (next === s.answer) return false
+    s.answer = next
+    return true
   }
   open()
   return {

@@ -4,7 +4,6 @@ import { raster } from './terrain.js'
 import { areaText, metric, describe, distanceText as words } from './water.js'
 import { credit, caution } from './elevation.js'
 import { id, within } from './grid.js'
-import { questionCode } from './practice.js'
 
 export const activityName = typeof __TERRAIN_LAB__ !== 'undefined' && __TERRAIN_LAB__
   ? '香港地形實驗室' : '一滴雨流向哪裏？'
@@ -137,7 +136,7 @@ export function cardHeader(g, s, code, brow, headline) {
   g.fillRect(0, 0, 1080, 1350)
   logo(g, 69, 57, 14)
   label(g, 'DD365     /     ' + activityName, 109, 58, 27, teal, 442, 730)
-  label(g, s.site.name + '    ·    ' + code, 1024, 58, 25, dark, 470, 630, 'right')
+  label(g, s.site.name + (code ? '    ·    ' + code : ''), 1024, 58, 25, dark, 470, 630, 'right')
   label(g, brow, 52, 126, 31, light, 970, 620)
   label(g, headline, 49, 197, 60, dark, 980, 790)
 }
@@ -170,7 +169,6 @@ export function resultCard(m, s, display, view) {
     draw = s.task === 'draw',
     meet = s.task === 'meet',
     area = display.basin
-  const code = questionCode(p, area ? 'AB'[s.active] : meet ? 'M' : 'D', area ? gauge.point : null)
   let title = p.meet ? '匯合後共同流經 ' + words(p.shared) : '水路終點相距 ' + words(p.endGap)
   if (p.oneLake && !p.meet) title = '同一個水塘，兩個入口'
   if (p.meet && !p.shared) title = '到最後一格先遇上'
@@ -189,7 +187,7 @@ export function resultCard(m, s, display, view) {
       (s.guess === 'yes' ? '會' : '不會') +
       '匯合    ·    ' +
       (answer.right ? '判斷正確' : '觀察修正')
-  cardHeader(g, s, code, kicker, title)
+  cardHeader(g, s, '', kicker, title)
   // Recenter on the data even if the user has panned away.
   let opt = { ...display, answer: draw && answer ? { ...answer, demo: null } : null }
   const extra = draw ? s.poly.map((q) => id(...q)).filter(within) : []

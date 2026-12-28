@@ -12,9 +12,11 @@ import {
   gridRef,
   gradient,
 } from './engine.js'
-import { atlas, pin, ring, traceLine, label, ink, gold, sea, coral, profileChart, tint } from './atlas.js'
+import { labText } from '../../../text.js'
+import { atlas, pin, traceLine, label, ink, gold, sea, coral, profileChart, tint } from './atlas.js'
 import { b, row, note, small, metrics, range, seg, names, nearest, n, lengthLabel } from './widgets.js'
 import { reading, hitCount } from './criteria.js'
+import { covers, paintTowerTags, towerTags } from './tower-labels.js'
 const pct = (z, limit = []) => reading(z, limit) + '%'
 const stats = (r) => lengthLabel(r.run) + ' · 最陡 ' + pct(r.steep)
 export function hike(m, site) {
@@ -141,7 +143,7 @@ export function hike(m, site) {
         b('direct', '回直線', { icon: 'MoveRight' }),
         b('save', save ? '更新比較' : '記下比較', { icon: 'Bookmark' })
       ) +
-      small('選擇參考路線後，可拖動白點改道。') +
+      small('選擇參考路線後，可拖動白點改道。' + labText('labRouteUndo')) +
       row(b('hint-0', '短程優先'), b('hint-1', '平衡'), b('hint-2', '緩坡優先')) +
       (save ? row(b('recall', '取回比較線', { icon: 'RotateCcw' })) : ''),
     result() {
@@ -350,6 +352,8 @@ export function towers(m, site) {
     res,
     selected = 0,
     info = '',
+    drag = null,
+    tags = [],
     save = null,
     receiver = null,
     source = 0,
@@ -391,7 +395,7 @@ export function towers(m, site) {
     if (!ray) ray = signalProfile(m, post(), receiver, height)
     return {
       ...ray,
-      inspector: ray.clear ? '最接近處' : '遮擋最深',
+      inspector: ray.clear ? labText('labRayMid') : '遮擋最深',
       source,
       preview: !posts.length,
       testing,
@@ -423,11 +427,11 @@ export function towers(m, site) {
   recalc()
   function place(p, k) {
     if (!dryAt(m, p)) {
-      info = '訊號塔要放在陸地上。'
+      info = labText('labTowerLand')
       return
     }
     if (posts.some((q, i) => i !== k && dist(p, q) < 100)) {
-      info = '兩座塔要相隔至少 100 米。'
+      info = labText('labTowerGap')
       return
     }
     info = ''
@@ -436,13 +440,31 @@ export function towers(m, site) {
     selected = posts.length < 3 ? posts.length : k
     recalc()
   }
+  function cancelDrag() {
+    if (!drag) return false
+    posts = drag.posts
+    selected = drag.selected
+    source = drag.source
+    receiver = drag.receiver
+    ray = drag.ray
+    res = drag.res
+    drag = null
+    info = ''
+    return true
+  }
   return {
     a,
     evidence,
     markers: () => [
-      ...posts.map((p, i) => [p, String(i + 1), i === source ? gold : ink, height]),
+      ...posts.map((p, i) => [p, String(i + 1), i === (testing ? source : selected) ? gold : ink, height]),
       ...(testing ? [[evidence().point, 'P', coral]] : []),
     ],
+    get previewing() {
+      return !!drag
+    },
+    get previewHeight() {
+      return height
+    },
     get hasPosts() {
       return !!posts.length
     },
@@ -457,20 +479,39 @@ export function towers(m, site) {
       return count ? '最近樣點可見 ' + count + ' 座塔' : '最近樣點位於盲區'
     },
     goal: '用最多三座塔，讓至少 65% 的陸地樣點與一座塔直接通視。嘗試再減低塔高。',
-    help: '按地圖依次放置三座塔，拖動塔或選好編號後按新位置。放大後可看樣點符號，圓點代表單塔，十字代表重疊，短橫線代表盲區。',
+    help: labText('labPostHelp'),
     key: names([
       ['• 單塔', '#57f6d1'],
       ['＋ 重疊', '#ae90ff'],
       ['− 盲區', '#35405c'],
     ]),
     handles: () => (testing ? [evidence().point] : posts),
+    tagAt(point) {
+      if (testing) return -1
+      return tags.find(tag => covers(tag, point))?.index ?? -1
+    },
     points: () => (testing ? [...posts, evidence().point] : posts),
     move: (p, k) => (testing ? choose(p) : place(p, k ?? selected)),
+    // Keep live coverage during a drag, but commit only the released point.
+    // A rejected drop must not leave the tower at an intermediate preview.
+    startDrag() {
+      if (!testing) drag = { posts: posts.slice(), selected, source, receiver, ray, res }
+    },
+    cancelDrag,
+    endDrag(p, k) {
+      if (testing) return choose(p)
+      cancelDrag()
+      place(p, k)
+    },
+    stop() {
+      cancelDrag()
+      info = ''
+    },
     act(k, v) {
+      info = ''
       if (k === 'testpoint') {
         testing = Boolean(v)
         if (testing) evidence()
-        info = ''
       }
       if (k === 'example') {
         testing = true
@@ -482,7 +523,6 @@ export function towers(m, site) {
           source = v
           recalc()
         } else testing = false
-        info = ''
       }
       if (k === 'height') {
         height = v
@@ -492,7 +532,6 @@ export function towers(m, site) {
         posts.pop()
         selected = posts.length
         recalc()
-        info = ''
       }
       if (k === 'peak') place(site.top, selected)
       if (k === 'save') save = { height, posts: posts.length, percent: res.percent }
@@ -542,6 +581,7 @@ export function towers(m, site) {
                       '視線' +
                       (Math.abs(r.gap) < 0.001 ? '不足 0.001' : ' ' + reading(Math.abs(r.gap), 0)) +
                       ' m。')) +
+              labText('labRayEnds') +
               (!posts.length ? '試算未計入覆蓋率。' : '')
           ) +
           '</div>'
@@ -564,7 +604,8 @@ export function towers(m, site) {
         '%"></i></div>' +
         '<div class="axis"><span>0%</span><b>目標 65%</b><span>100%</span></div></div>'
       return {
-        success: met,
+        success: !drag && met,
+        warning: drag ? '' : info,
         html:
           detail +
           meter +
@@ -574,14 +615,13 @@ export function towers(m, site) {
             ['盲區樣點', n(res.total - res.reach)]
           ) +
           note(
-            info ||
-              (testing
-                ? '在地圖選另一個樣點 P，或用「橫切面」找出沿途地勢。'
-                : !posts.length
-                  ? '按地圖放第一座塔，再觀察山脊背後的盲區。'
-                  : met
-                    ? '達標了。試把塔高調低，保留相同的通視比例。'
-                    : '還差 ' + n(needed - res.reach) + ' 個樣點。試在另一條山脊覆蓋盲區。')
+            drag ? labText('labDragPreview') : testing
+              ? labText('labSectionAdvice')
+              : !posts.length
+                ? '按地圖放第一座塔，再觀察山脊背後的盲區。'
+                : met
+                  ? height === 5 ? labText('labTowerMin') : '達標了。試把塔高調低，保留相同的通視比例。'
+                  : '還差 ' + n(needed - res.reach) + ' 個樣點。試在另一條山脊覆蓋盲區。'
           ) +
           small(
             n(res.total) +
@@ -597,7 +637,7 @@ export function towers(m, site) {
             : ''),
       }
     },
-    paint(g, sliding, compact, layer) {
+    paint(g, sliding, compact, layer, _study, view = { x: 0, y: 0, zoom: 1 }, obstacles = []) {
       if (posts.length && layer !== 'contours') {
         const pixels = new Array(sample.w * sample.h)
         sample.land.forEach(({ x, y }, i) => {
@@ -632,37 +672,47 @@ export function towers(m, site) {
       if (f) traceLine(g, [pos(f.from), pos(receiver)], '#ffdc68', 4, [10, 7])
       const avoid = f ? f.rows.filter((r, i) => i % 10 === 0).map((r) => r.p) : []
       a.names(g, [...posts, site.top, ...avoid, ...(f ? [receiver] : [])])
-      const [sx, sy] = pos(site.top)
-      if (!posts.some((p) => dist(p, site.top) < 210)) {
+      g.save()
+      g.translate(view.x, view.y)
+      g.scale(1 / view.zoom, 1 / view.zoom)
+      const screen = p => pos(p).map((v, i) => (v - (i ? view.y : view.x)) * view.zoom)
+      const reserved = [
+        ...obstacles,
+        { x: 795, y: 43, w: 100, h: 100 },
+        { x: 155, y: 570, w: 340, h: 75 },
+      ]
+      const [sx, sy] = screen(site.top)
+      if (!posts.some((p) => dist(p, site.top) < 210) && sx >= 0 && sy >= 0 && sx <= 840 && sy <= 600) {
+        reserved.push({ x: sx, y: sy, w: 245, h: 155 })
         if (!posts.length && testing) pin(g, [sx, sy], '塔', gold, 21)
         else pin(g, [sx, sy], '', ink, 7)
         label(
           g,
           '▲ ' + site.name + '  ' + n(m.at(...site.top)) + ' m',
           sx,
-          sy + (testing ? (pos(receiver)[1] < sy ? 50 : -50) : -32),
+          sy + (testing ? (screen(receiver)[1] < sy ? 50 : -50) : -32),
           compact ? 25 : 18,
           ink
         )
       }
+      const entries = posts.map((p, index) => ({
+        index,
+        key: String(index + 1),
+        point: screen(p),
+        fill: index === (testing ? source : selected) ? gold : ink,
+        elevation: n(m.at(...p)) + ' m',
+      }))
       if (f) {
-        const r = f.rows[f.target]
-        if (!f.clear && layer !== 'contours') pin(g, pos(r.p), '', coral, 9)
-        pin(g, pos(receiver), 'P', coral, compact ? 25 : 21)
+        const point = screen(f.rows[f.target].p)
+        if (!f.clear && layer !== 'contours') {
+          pin(g, point, '', coral, 9)
+          reserved.push({ x: point[0], y: point[1], w: 25, h: 25 })
+        }
+        entries.push({ point: screen(receiver), key: 'P', fill: coral })
       }
-      posts.forEach((p, i) => {
-        const q = pos(p)
-        const current = testing ? source : selected
-        ring(g, q, 33, i === current ? gold : '#ffffff')
-        pin(g, q, '' + (i + 1), i === current ? gold : ink, 21)
-        label(
-          g,
-          n(m.at(...p)) + ' m',
-          q[0],
-          q[1] + (q[1] > 524 || (f && q[1] > 65 && pos(receiver)[1] > q[1]) ? -52 : 52),
-          compact ? 23 : 17
-        )
-      })
+      tags = towerTags(entries, compact, reserved)
+      paintTowerTags(g, tags)
+      g.restore()
     },
     limit:
       '在 84 × 60 個格心中只計陸地，假設接收點離地 1.6 米。沿每條視線逐格檢查 15 米地形。換用更細的格網，窄山脊可能擋住更多樣點，改變達標結果。這是視線覆蓋練習，未計無線電傳播、樓宇及樹木。',

@@ -1,3 +1,4 @@
+import { labText } from '../../../text.js'
 import { icon } from '../dom.js'
 const stages = [
   {
@@ -37,7 +38,7 @@ const stages = [
     site: '石澳',
     title: '差 10 厘米的視線',
     code: 'R01',
-    do: '預測後按「核對視線」，再試「試加 195 m」和「試通視臨界值」。',
+    do: labText('labQuestTarget'),
     q: '固定 A，B 的離地高度最低調到多少，模型視線才暢通？',
     choices: ['196.6 米', '327.2 米', '327.3 米'],
     answer: 2,
@@ -78,7 +79,7 @@ const stages = [
     fact: '7,568 格 × 225 平方米，合共約 1.70 平方公里。接下來用這片集水區挑戰三個月的供水。',
   },
 ]
-export function challenges(launch, quit, css) {
+export function challenges(launch, quit, css, canEnter = () => true) {
   const host = document.createElement('div')
   host.id = 'terrainStages'
   const root = host.attachShadow({ mode: 'open' })
@@ -96,6 +97,8 @@ export function challenges(launch, quit, css) {
     picked = [],
     last = stages.length - 1
   let current = 0,
+    matches = null,
+    paused = false,
     storage = [],
     passed = false
   function refresh() {
@@ -107,15 +110,40 @@ export function challenges(launch, quit, css) {
         (_, i) => '<i class="' + (i === current ? 'here ' : '') + (completed.has(i) ? 'done' : '') + '"></i>',
       )
       .join('')
+    if (paused) {
+      $('#brief').replaceChildren()
+      const label = document.createElement('b')
+      label.textContent = labText('labOnDetour', { num: String(current + 1) })
+      $('#brief').append(label, labText('labMapMismatch', { site: t.site }))
+      $('#ask').textContent = labText('labBackStage')
+      return
+    }
     $('#ask').textContent =
       current === last && picked[last] === t.answer ? '調度 →' : completed.has(current) ? '解說 →' : '答題 →'
   }
-  function enter(i) {
+  function sync() {
+    if (host.hidden || !matches) return
+    const away = !matches()
+    if (away === paused) return
+    paused = away
+    if (paused && dialog.open) dialog.close()
+    refresh()
+  }
+  function recover() {
+    if (confirm(labText('labRecover', { site: stages[current].site }))) {
+      enter(current, true)
+      $('#ask').focus({ preventScroll: true })
+    }
+  }
+  function enter(i, confirmed = false) {
+    if (!confirmed && !canEnter(stages[i].code)) return false
     if (dialog.open) dialog.close()
     current = i
     host.hidden = false
-    launch(stages[i].code, i)
+    paused = false
+    matches = launch(stages[i].code, i)
     refresh()
+    return true
   }
   function show(title, content, tip) {
     box.innerHTML =
@@ -152,7 +180,7 @@ export function challenges(launch, quit, css) {
         <span class="stop"><small>${t.site}</small>${t.title}</span><span class="code">${t.code}</span>${icon('ChevronRight', 16)}</button>`,
           )
           .join('') +
-        '<p class="small">換站會重開地圖，請先另存繪圖。過關紀錄只留在本頁，重新載入即清除。</p><button class="link" data-go="reset">重開目前地圖</button><details><summary>資料與限制</summary>地圖、水路和題碼來自 DD365《香港地形實驗室》。地政總署地形及地名、水務署水塘界線。每格 15 米，模型未涵蓋建築物、人工引水及實際供水系統。供課堂探索，不能作導航或實地決策。第七站的雨量、收集率、庫容和需求均為假設。</details>',
+        '<p class="small">換站會重開地圖，請先另存繪圖。過關紀錄只留在本頁，重新載入即清除。</p><button class="link" data-go="reset">重開目前地圖</button><details><summary>資料與限制</summary>地圖和水路來自 DD365《香港地形實驗室》。地政總署地形及地名、水務署水塘界線。每格 15 米，模型未涵蓋建築物、人工引水及實際供水系統。供課堂探索，不能作導航或實地決策。第七站的雨量、收集率、庫容和需求均為假設。</details>',
       '已完成 ' + completed.size + ' / 7 站',
     )
   }
@@ -266,10 +294,11 @@ export function challenges(launch, quit, css) {
           '。' +
           (Math.min(...storage) >= 40 ? '三個月都供應了至少 40 單位。' : '再試試每個月都供應至少 40 單位。')
         : (shortage
-            ? '未能兌現承諾，缺口為 ' + shortage + '。'
+            ? '未能兌現承諾，缺口為 ' + shortage + '。' + labText('labShortfall')
             : volume < 10
-              ? '餘量只有 ' + volume + '，要留下至少 10。'
-              : '只供應了 ' + total + '，未達到 120。') + ' 試試三個月各供應相同水量。'
+              ? '餘量只有 ' + volume + '。' + labText('labReserve')
+              : '只供應了 ' + total + '，未達到 120。' + labText('labSupply', { need: String(120 - total) })) +
+          (passed ? ' ' + labText('labEarlierSuccess') : '')
       : '本月入水後可用 ' + open + '，選擇承諾供水量。'
     show(
       '水塘調度員',
@@ -311,13 +340,19 @@ export function challenges(launch, quit, css) {
     )
   }
   $('#menu').onclick = menu
-  $('#ask').onclick = () => (current === last && picked[last] === stages[last].answer ? game() : question())
+  $('#ask').onclick = () => {
+    sync()
+    if (paused) return recover()
+    if (current === last && picked[last] === stages[last].answer) game()
+    else question()
+  }
   box.onclick = (e) => {
     const b = e.target.closest('button')
     if (!b || b.disabled) return
     const d = b.dataset
     if (d.station != null) {
-      if (+d.station === current) dialog.close()
+      if (+d.station === current && paused) recover()
+      else if (+d.station === current) dialog.close()
       else enter(+d.station)
       return
     }
@@ -338,7 +373,7 @@ export function challenges(launch, quit, css) {
       reset: () => {
         if (confirm('重開本關地圖？未另存的地圖操作將會清除。')) {
           if (!completed.has(current)) picked[current] = undefined
-          enter(current)
+          enter(current, true)
         }
       },
       menu,
@@ -367,6 +402,7 @@ export function challenges(launch, quit, css) {
   host.hidden = true
   return {
     enter,
+    sync,
     menu,
     hide,
     host,

@@ -4,7 +4,8 @@ import { terrainView } from './river-camera.js'
 import { drainLab } from './drain-lab.js'
 import { biggest, inflow } from './reach.js'
 import { stepLabel } from './catchment.js'
-import { questionCode } from '../../watershed/src/practice.js'
+import { assignmentCode, questionCode } from '../../watershed/src/practice.js'
+import { labText } from '../../text.js'
 import { credit, COLS } from '../../watershed/src/elevation.js'
 import { relation, metric, areaText } from '../../watershed/src/water.js'
 import { svg } from '../../watershed/src/ui.js'
@@ -114,15 +115,12 @@ export function extend(bundle) {
   }
   const compareOK = () => s.tab === 'flow' && !s.task && s.track.ids.length >= 2
   function sync() {
-    // Only the site in the public catalogue is assigned. Never package
-    // personal drop positions, ink, the chosen answer or a custom gauge.
-    if(s.site?.key!=='custom'&&s.site?.a!==undefined){
-      const task=s.task==='draw'||s.tab==='basin'?'AB'[s.active]:'M'
-      const code=questionCode({...s.site,legs:[]},task)
-      base.dataset.exercise=code.length===4?code:'M018'
-      base.dataset.observation=code.length===4&&task==='M'&&s.answer?
-        '兩滴雨相距約 '+metric(s.p.startGap)+'。'+relation(s.p)+'。':''
-    }else {base.dataset.exercise='M018';base.dataset.observation=''}
+    const code = assignmentCode(s)
+    // The local plan follows the active map and observation point.
+    base.dataset.exercise = code || 'RAIN-OBSERVE-' + questionCode(s.p, 'AB'[s.active])
+    base.dataset.observation = code.startsWith('M') && s.answer
+      ? '兩滴雨相距約 ' + metric(s.p.startGap) + '。' + relation(s.p) + '。'
+      : ''
     const should =
       available && (inBasin() || (s.tab === 'flow' && (!s.task || (s.task === 'meet' && !!s.answer))))
     const previous = active
@@ -159,12 +157,7 @@ export function extend(bundle) {
     if (step) step.hidden = active || !inBasin()
     if (inBasin()) setupGate()
     else reach = null
-    overlay.setAttribute(
-      'aria-label',
-      isGate
-        ? '集水區。拖動轉向，按水路移動 P，或者用方向鍵逐格前進。'
-        : '立體地形。拖動轉向，拖雨滴或按方向鍵移動雨滴，加減鍵縮放，Home 回到全景。',
-    )
+    overlay.setAttribute('aria-label', labText(isGate ? 'labGaugeKeys' : s.task ? 'labPanKeys' : 'labDropKeys'))
     const q = s.tab === 'flow' ? $('.result .direct') : null
     if (q && active)
       q.innerHTML = icon('Hand', 15) + ' <span>拖動沙盤可轉向。點選山坡移動 ' + 'AB'[s.active] + '，或者拖動雨滴。</span>'
@@ -296,6 +289,16 @@ export function extend(bundle) {
     go = false
     sync()
   }
+  const finishFlight = () => {
+    clear()
+    $('[data-w=fly]', tools)?.focus({ preventScroll: true })
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || e.defaultPrevented || run == null || !active ||
+        !base.isConnected || $('dialog[open]') || document.querySelector('dd365-desk')?.shadowRoot?.querySelector('dialog[open]')) return
+    e.preventDefault()
+    finishFlight()
+  })
   const actExport = async (b) => {
     if (!active || (s.task && !s.answer)) return
     draw(performance.now())
@@ -360,7 +363,7 @@ export function extend(bundle) {
       sync()
     },
     flightRun: toggle,
-    flightEnd: clear,
+    flightEnd: finishFlight,
     rainPNG: (_, b) => actExport(b),
     adoptRun: (k) => {
       if (other) {
@@ -464,12 +467,12 @@ export function extend(bundle) {
     repaint()
   }
   overlay.onkeydown = (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return
     if (run !== null) {
       if (e.key === ' ') {
         e.preventDefault()
         toggle()
       }
-      if (e.key === 'Escape') clear()
       return
     }
     if (e.key === 'Home') {
@@ -478,6 +481,7 @@ export function extend(bundle) {
       return
     }
     if (['+', '-', '='].includes(e.key)) {
+      e.preventDefault()
       cameraZoom(e.key === '-' ? 0.85 : 1.18)
       return
     }
@@ -506,12 +510,6 @@ export function extend(bundle) {
   api.changed = sync
   sync()
   return {
-    getCode: () =>
-      questionCode(
-        s.p,
-        s.task === 'draw' || s.tab === 'basin' ? 'AB'[s.active] : 'M',
-        s.task === 'draw' || s.tab === 'basin' ? s.gauge.point : null,
-      ),
     leave: clear,
   }
 }

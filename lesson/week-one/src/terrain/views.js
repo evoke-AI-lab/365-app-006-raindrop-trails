@@ -1,14 +1,15 @@
 import { instrument, paintInstrument, readAt } from './instruments.js'
 import { icon } from '../dom.js'
+import { labText } from '../../../text.js'
 import { clamp, dist, bearing, gridRef } from './engine.js'
 import { W, H, ink, gold, coral, ring, pin, label, line, traceLine } from './atlas.js'
 import { names, n } from './widgets.js'
 import { mapReading, cellInk } from './contours.js'
-import { defaultOrbit, paintBlock, groundPoint, releaseBlock } from './block.js'
+import { defaultOrbit, paintBlock, groundPoint, releaseBlock, towerIndexAt } from './block.js'
 import { drawSection, explore, fractionAt, sectionReadout } from './slice.js'
 
 const first = ['路線', '山影', '覆蓋', '徑流', '拉幕', '尋寶', '洞口', '機位']
-const plates = ['路線剖面', '日照剖面', '通視剖面', '水路剖面', '', '量角器', '隧道剖面', '']
+const plates = ['路線剖面', '日照剖面', labText('labSignalProfile'), '水路剖面', '', '量角器', '隧道剖面', '']
 const actions = {
   relief: 'Map',
   contours: 'Grid3X3',
@@ -136,6 +137,7 @@ export function deckFor(root, tool, i, view, report, request) {
   const plotted = () => ['flow', 'sky'].includes(view.lens)
   const free = () => !['model', 'section'].includes(view.lens) && !plotted()
   const cross = () => view.lens === 'section'
+  const practising = () => Boolean(view.study && !view.study.state.shown)
   const headline = () => modes(i).find(([k]) => k === view.lens)?.[1]
   function aux() {
     if (plotted())
@@ -177,7 +179,7 @@ export function deckFor(root, tool, i, view, report, request) {
       ])
     if (view.study?.q.pair && ['model', 'relief', 'contours'].includes(view.lens) && !view.measure)
       return names([['A', ink], ['B', gold], ...(tool.divide ? [['集水區界', coral]] : [])])
-    if (view.lens === 'section' && i === 1 && tool.evidence().s.alt <= 0)
+    if (view.lens === 'section' && i === 1 && !practising() && tool.evidence().s.alt <= 0)
       return names([
         ['地形', '#409c7b'],
         ['夜間', '#1f3d55'],
@@ -291,7 +293,7 @@ export function deckFor(root, tool, i, view, report, request) {
       $('[data-a=seek-1]').disabled = view.lens === 'flow' && info.t === info.max
     } else if (cross()) {
       const evidence = tool.evidence()
-      $('[data-a=locate]').textContent = evidence.inspector
+      $('[data-a=locate]').textContent = practising() && i === 2 ? labText('labInspectRay') : evidence.inspector
       stepLabel(evidence)
     } else {
       node.removeAttribute('role')
@@ -301,7 +303,7 @@ export function deckFor(root, tool, i, view, report, request) {
   }
   function stepLabel(s) {
     const k = explore(s, view.sample),
-      current = sectionReadout(s, k)
+      current = sectionReadout(s, k, practising())
     $('[data-a=seek-0]').disabled = !k
     $('[data-a=seek-1]').disabled = k === s.rows.length - 1
     node.setAttribute('role', 'slider')
@@ -398,9 +400,17 @@ export function deckFor(root, tool, i, view, report, request) {
       if (!drag || drag.id !== e.pointerId) return
       const tap = !cross() && !plotted() && !drag.moved
       drag = null
-      if (tap) {
+      if (tap && !view.study) {
+        if (tool.hasPosts && !tool.testing) {
+          const index = towerIndexAt(tool.a, q)
+          if (index >= 0) {
+            tool.act('post', index)
+            report()
+            return
+          }
+        }
         const p = groundPoint(tool.a, q)
-        if (p && !view.study) {
+        if (p) {
           tool.move(p, null)
           report()
           return
@@ -476,7 +486,7 @@ export function deckFor(root, tool, i, view, report, request) {
       if (plotted()) inspected = paintInstrument(g, tool, view, small)
       else if (cross()) {
         const s = tool.evidence()
-        inspected = drawSection(g, tool.a, s, view.sample, small)
+        inspected = drawSection(g, tool.a, s, view.sample, small, practising())
       } else paintBlock(g, tool, view, small, Boolean(drag?.moved || fast), inspection)
       g.restore()
       return true

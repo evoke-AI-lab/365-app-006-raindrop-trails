@@ -1,11 +1,14 @@
 import { load } from './data.js'
-import { $, svg, actions, say, copyValue } from './ui.js'
+import { $, svg, actions, say } from './ui.js'
 import { skeleton, flowPanel, basinPanel, classroom, plot } from './shell.js'
 import { stage } from './stage.js'
 import { laboratory } from './lab.js'
 import { help, details, sources, places, challenge } from './dialogs.js'
 import { sites, newSite, reservoirs } from './places.js'
-import { readCode } from './practice.js'
+import { readCode, canDraw, hasAttempt, reasonLimit } from './practice.js'
+import { gaugeTargets, reasonCount, smallCatchment } from './advice.js'
+import { downloadReceipt } from '../../first-five/src/download-receipt.js'
+import { labText } from '../../text.js'
 import { dry, metric, nearestSample, relation } from './water.js'
 import { COLS } from './elevation.js'
 import { outputActions } from './outputs.js'
@@ -19,12 +22,35 @@ export function main(shared, prepared) {
     { s } = lab
   skeleton()
   const work = $('#work')
+  // The map attempt is independent of the written response and the ridge file.
+  // A download click alone does not mean that the user kept the PNG.
+  const receipt = downloadReceipt('rain')
+  let confirmed = false, reported = false
+  const pending = () => hasAttempt(s) && !confirmed
+  function reportWork() {
+    if (!hasAttempt(s)) confirmed = false
+    if (reported !== pending()) receipt.change((reported = pending()))
+  }
+  function offeredSnapshot() {
+    if (!pending() || !s.answer) return
+    receipt.request(() => {
+      confirmed = true
+      reportWork()
+    })
+  }
+  const allowReset = () => !pending() || confirm(labText('labLeave'))
+  window.addEventListener('beforeunload', (event) => {
+    if (!pending()) return
+    event.preventDefault()
+    event.returnValue = true
+  })
   const action = (name) => $('[data-act="' + name + '"]')
   const on = (key, v) => action(key).setAttribute('aria-pressed', String(v))
   let saved,
     penFrame = 0,
     atlas
   function refresh({ home = false, slider = false, onlyPanel = false, inside = false } = {}) {
+    reportWork()
     // A previous print preview can include the teacher answer key.
     if ($('#paper').childElementCount) $('#paper').replaceChildren()
     const draw = s.task === 'draw',
@@ -85,6 +111,8 @@ export function main(shared, prepared) {
     $('#dock').hidden = draw || (task && !s.answer) || (!!s.whole && s.plan)
     on('moveMode', s.pan)
     const front = $('.front')
+    const mapKeys = draw && !s.answer && !s.pan ? 'labSketchKeys' : task ? 'labPanKeys' : basin ? 'labGaugeKeys' : 'labDropKeys'
+    front.setAttribute('aria-label', labText(mapKeys))
     front.classList.toggle('inking', draw && !s.answer && !s.pan)
     const summary =
       task && !s.answer
@@ -144,13 +172,22 @@ export function main(shared, prepared) {
     lab.gauge(j)
     refresh({ slider: true, inside })
   }
+  function jumpTo(key) {
+    const target = gaugeTargets(s)[key]
+    if (target == null) return
+    gauge(target)
+    // The jump button has been replaced. Leave keyboard users at P so the
+    // next arrow key moves one cell along the watercourse.
+    $('#probe')?.focus({ preventScroll: true })
+  }
   function slide(j, inside = false) {
     if (s.task || s.tab !== 'flow' || j < 0 || j >= s.track.ids.length) return
     lab.slide(j)
     refresh({ slider: true, inside })
   }
   function inkStatus() {
-    const ok = s.poly.length >= 3
+    reportWork()
+    const ok = s.poly.length >= 3 && canDraw(s.gauge)
     action('grade').disabled = !ok
     action('undoInk').disabled = !s.pens.length
     action('clearInk').disabled = !s.poly.length
@@ -168,8 +205,7 @@ export function main(shared, prepared) {
     lab.open(site)
     refresh({ home: true })
   }
-  // Leaving a linked problem should not keep a previous assignment in the
-  // address bar. Re-scanning the same short link now opens it again.
+  // After leaving an example, reloading should resume independent exploration.
   function dropHash() {
     if (!location.hash || !['https:', 'http:'].includes(location.protocol)) return
     try {
@@ -177,16 +213,26 @@ export function main(shared, prepared) {
     } catch {}
   }
   function startCode(data, linked = false) {
+    if (!linked && !allowReset()) return
     if (!linked) dropHash()
-    lab.code(data)
+    const small = lab.code(data) === false
     refresh({ home: true })
+    if (small) say(labText('labExplore') + smallCatchment(s), 7000)
   }
   function ask(t) {
+    if (t === 'draw' && !canDraw(s.gauge)) {
+      say(smallCatchment(s), 6500)
+      return false
+    }
+    if (!allowReset()) return false
     if (t !== s.task) dropHash()
     if (s.task) lab.back()
     lab.ask(t)
     refresh({ home: true })
     if (t === 'draw') inkStatus()
+    const next = t === 'draw' ? $('.front') : action('yes')
+    next?.focus({ preventScroll: true })
+    return true
   }
   atlas = stage(m, $('.terrain'), () => lab.display(), {
     view,
@@ -194,6 +240,13 @@ export function main(shared, prepared) {
     move,
     dragEnd,
     gauge,
+    stepGauge(delta) {
+      gauge(s.index + delta)
+    },
+    probeCell(i) {
+      if (lab.tryDrop(null, i)) refresh()
+      else say(labText('labTryCell'))
+    },
     nudge(dx, dy) {
       move(s.p.legs[s.active].start + dx + COLS * dy, s.active, false)
     },
@@ -227,7 +280,13 @@ export function main(shared, prepared) {
     const r = e.target
     if (r.id === 'steps') slide(+r.value, true)
     if (r.id === 'probe') gauge(nearestSample(s.p.legs[s.active], +r.value), true)
-    if (r.id === 'reason') s.reason = r.value
+    if (r.id === 'reason') {
+      s.reason = r.value
+      const counter = $('#reasonCount')
+      counter.textContent = reasonCount(s.reason)
+      counter.classList.toggle('limit', s.reason.length >= reasonLimit)
+      reportWork()
+    }
   })
   work.addEventListener('change', (e) => {
     if (e.target.id === 'probe') e.target.value = Math.round(s.p.legs[s.active].ds[s.index])
@@ -269,6 +328,7 @@ export function main(shared, prepared) {
       const site = newSite(m, m.list[+b.dataset.index])
       if (!site) {
         const el = $('#matches')
+        $('[role=alert]', el)?.remove()
         el.insertAdjacentHTML('afterbegin', '<p role="alert">附近沒有足夠的陸地放置兩滴雨。</p>')
         return
       }
@@ -286,17 +346,11 @@ export function main(shared, prepared) {
       sources()
     },
     details: () => details(m, s),
-    challenge: () => challenge(m, s, startCode),
-    copy: async (b) => {
-      const target = $('input', b.closest('.codebox'))
-      const ok = await copyValue(target, target.value)
-      b.innerHTML = ok ? svg('Check') + '<span>已複製</span>' : '<span>請手動複製</span>'
-    },
+    challenge: () => challenge(s),
     board: (b) => {
       const t = b.dataset.lessonType
       close(b)
-      if (s.task !== t || s.answer) ask(t)
-      project(m, s)
+      project(m, s, t, ask)
     },
     begin: (b) => {
       close(b)
@@ -329,8 +383,8 @@ export function main(shared, prepared) {
       lab.track(s.track.axis === 'ns' ? 'ew' : 'ns')
       refresh()
     },
-    junction: () => gauge(s.p.joins[s.active]),
-    end: () => gauge(s.p.legs[s.active].cells.length - 1),
+    junction: () => jumpTo('junction'),
+    end: () => jumpTo('end'),
     play: () => atlas.replay(),
     undo,
     restart: () => openSite(s.site),
@@ -376,11 +430,12 @@ export function main(shared, prepared) {
     },
     again: () => ask(s.task),
     back: () => {
+      if (!allowReset()) return
       dropHash()
       lab.back()
       refresh({ home: true })
     },
-    ...outputActions(m, lab, () => atlas.view),
+    ...outputActions(m, lab, () => atlas.view, offeredSnapshot),
   })
   document.addEventListener('keydown', (e) => {
     if (!work.isConnected || $('dialog[open]') || e.target.matches('textarea,input,select')) return
@@ -393,20 +448,20 @@ export function main(shared, prepared) {
     }
   })
   function launch(code) {
-    if (!code) return
+    if (!code || (!shared && !allowReset())) return
     const data = readCode(m, code)
-    if (!data) return say('未能識別題號。請核對字母和數字。')
+    if (!data) return say('未能開啟這個練習。')
     for (const d of document.querySelectorAll('dialog[open]')) d.close()
     startCode(data, true)
   }
   if (!shared) window.addEventListener('hashchange', () => launch(location.hash.slice(1)))
   if (typeof __WEEK_ONE__ !== 'undefined' && __WEEK_ONE__)
-    rainDeck = { m, s, launch, slide, gauge, select, move, openSite, undo, refresh, mode, changed: null, animating: () => atlas.motion, resume: () => atlas.update({ overlay: true }) }
+    rainDeck = { m, s, launch, allowReset, slide, gauge, select, move, openSite, undo, refresh, mode, changed: null, animating: () => atlas.motion, resume: () => atlas.update({ overlay: true }) }
   const code = shared ? "" : location.hash.slice(1)
   if (code) {
     const info = readCode(m, code)
-    if (info) lab.code(info)
-    else say('未能識別題號，已開啟西灣山實驗。')
+    if (info) startCode(info, true)
+    else say('未能開啟這個練習，已開啟西灣山實驗。')
   }
   refresh({ home: true })
 }

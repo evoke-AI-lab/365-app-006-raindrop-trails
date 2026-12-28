@@ -1,6 +1,6 @@
 # 004　香港地形實驗室 / Hong Kong Terrain Lab
 
-**2027-01-04　07:00　香港時間 / Hong Kong time**　·　[教師備課 / Teach](http://localhost:3651/?prepare=20#R01) · [學生預覽 / Student](http://localhost:3651/?ddstep=2#R01)
+**2027-01-04　07:00　香港時間 / Hong Kong time**　·　[教師備課 / Teach](http://localhost:3651/?prepare=20#R01) · [自行練習 / Explore](http://localhost:3651/#R01)
 
 「004」是公開日序。網址、儲存庫及舊作品沿用原有識別碼。調整日期時，只改 [日序資料](lesson/release.json)，並更新檢查和說明。正式時間由入口網站管理。
 
@@ -10,9 +10,9 @@ Day 004 is the public number. Keep the registered URL, repository and file ident
 
 Explore Hong Kong in 3D, sketch an elevation profile, test sightlines, trace raindrops and map catchments.
 
-開啟 #R01 探索地形與視線，#rain 追蹤水流，#M018 預測兩滴雨會否相遇。兩項活動共用地形，各自保留作答。舊版 002 學習卡請在原活動開啟。舊版 006 學習卡請在「雨水與集水區」開啟。
+開啟 #R01 探索地形與視線，#rain 追蹤水流，#M018 預測兩滴雨會否相遇。兩項活動共用地形，各自保留作答。
 
-Use #R01 for sightlines, #rain for water flow or #M018 for the rain challenge. Open former 002 response cards in their original activity and former 006 cards in the water activity.
+Use #R01 for sightlines, #rain for water flow or #M018 for the rain challenge.
 
 用 #Q01 開始七站挑戰，或用 #tasks 選擇[八項地形任務](notices/week-one/TERRAIN.md)。[原 002 專案](https://github.com/evoke-AI-lab/365-app-002-ridge-sightlines)保留早期視線活動的版本記錄。
 
@@ -62,26 +62,28 @@ The learning activities are source modules, mounted directly on this Next.js pag
 
 MIT 適用於程式碼。第三方程式、標誌、示例錄音、圖像和教材各有授權範圍。 / Code is MIT. Separate rights apply to third-party code, logos, sample recordings, artwork and classroom materials.
 
+## 操作教學
+
+按工具列的「操作教學」，便可在目前畫面跟著提示操作。按「定位」移至提示所指的控制項，可用「上一步」和「下一步」翻閱，也可隨時收起或退出。實際操作會照常更改作品。翻閱提示本身不會切換範本或儲存檔案。
+
+## Guided tutorial
+
+Choose Tutorial on the toolbar for a walkthrough of the current activity. Locate brings the indicated control into view. Use Back and Next or the left and right arrows while the guide has focus. Collapse it for more room or press Escape to exit. Actions you take on the activity still count as edits. Moving through hints never changes a template or saves a file.
+
 ## 在課堂試用
 
 <img src="lesson/resources/app-icon.svg" width="48" height="48" alt="">  [課堂畫面 / Activity preview](catalogue/preview.webp)
 
-1. 在「地形與視線」繪畫剖面，再切換至「雨水與集水區」追蹤雨滴。開啟「教學」，選擇時間及提問，投影一條問題。結束投影後檢查剛才的操作是否保留。
-2. 「派題」只分享預設的活動和步驟。在同一裝置試用時可以列印任務紙。連結沿用入口的登入要求。
-3. 請學生在「回答」中下載這一題的功課 PDF，確認已找到檔案，再經學校指定渠道交回原檔。在「教學」→「看功課」可開啟同款活動的功課，最多 50 份。
-4. 下次續做請在「檔案」另行儲存進度。取消下載後提示會保留，找到最新作品檔才確認。派題不會傳送個人作品或令學生頁自動翻頁。
-
-教師桌和活動共用分頁，沒有獨立權限。只分享題目視窗。使用同頁投影時，先停止分享螢幕再返回回應。完成後清除回應、關閉分頁，並按校方指引處理已下載的檔案。
+1. 在「地形與視線」繪畫剖面，再切換至「雨水與集水區」追蹤雨滴。從作品名稱的「作品資料」開啟「教案與示範」，選擇時間及提問，投影一條問題。結束投影後檢查剛才的操作是否保留。
+2. 每人用自己的裝置選擇活動和嘗試。教學視窗和投影都在同一部電腦運作，各部裝置的進度互相獨立。
+3. 在「檔案」儲存作品，確認取得最新檔案後才離開。若取消下載，請重新儲存。
 
 「一滴雨中的分水嶺」是本作圖示。`lesson/mark.svg` 用於分頁，`catalogue/icon.png` 供目錄裁切。合併並公開後才可測試 `365.json` 的圖片網址。已登記作品須在入口另行核對圖示設定。修改提問請編輯 `lib/i18n.ts`，學科按鈕對應見 `lesson/room/routes.mjs`。
 
 ## Classroom check
 
-1. Sketch a profile in the sightlines activity, then switch to water and trace the two drops. Open Teach, pick a duration and project a prompt. Return to the activity and check that the last change is still there.
-2. Assign shares the preset and the step only. Print a task sheet for a local trial. Portal links keep the existing sign-in requirements.
-3. Download the response PDF, check Downloads and return the original through the school’s normal channel. Teach → Review accepts up to 50 responses from this activity.
-4. Save your editable work separately in Files. Confirm only after finding the latest file. Assigning a step never sends the project or moves a student’s page as the board advances.
-
-The desk shares this tab with the learner and has no role gate. Share only the question window. Stop screen sharing before returning to responses. Clear responses, close the tab and handle downloaded files according to the school's policy.
+1. Sketch a profile in the sightlines activity, then switch to water and trace the two drops. Open the activity title, choose Lesson plan and demonstration, pick a duration and project a prompt. Return to the activity and check that the last change is still there.
+2. Everyone chooses and explores on their own device. The lesson plan and projection windows run on the presenter's computer. Each device keeps its own progress.
+3. Save the project under Files and find the latest file before leaving. If you cancel the download, save again.
 
 The compact tab icon is `lesson/mark.svg`. The directory crops `catalogue/icon.png`. Check the image URLs in `365.json` after the reviewed branch is merged and public. For existing listings, verify the portal's own image fields too. Edit prompts in `lib/i18n.ts` and subject bindings in `lesson/room/routes.mjs`. The language control applies to the shared tools and supported lesson screens.

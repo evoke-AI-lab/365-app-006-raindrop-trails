@@ -124,7 +124,9 @@ export function profile(at, a, b, aboveA = 1.6, aboveB = 1.6) {
     last = t
   }
   ts.sort((x, y) => x - y)
-  let first = null,
+  const blockedRuns = []
+  let entry = null,
+    highPoint = null,
     worst = cross(0),
     peak = cross(0),
     lowest = peak,
@@ -135,20 +137,35 @@ export function profile(at, a, b, aboveA = 1.6, aboveB = 1.6) {
     if (r.z > peak.z) peak = r
     if (r.z < lowest.z) lowest = r
     if (r.diff > worst.diff) worst = r
-    if (!first && r.diff > 1e-6) {
-      let lo = previous.t,
-        hi = t
-      for (let s = 0; s < 24; s++) {
-        const m = (lo + hi) / 2
-        if (residual(m) > 1e-6) hi = m
-        else lo = m
+    // Each interval between the extrema above is monotone. Keep both
+    // crossings even if the entire obstruction lies between regular samples.
+    const inside = r.diff > 1e-6
+    if (inside !== (previous.diff > 1e-6)) {
+      let lo = previous.t, hi = t
+      for (let j = 0; j < 28; j++) {
+        const mid = (lo + hi) / 2
+        if ((residual(mid) > 1e-6) === inside) hi = mid
+        else lo = mid
       }
-      first = cross((hi + lo) / 2)
-    }
+      const crossing = cross((lo + hi) / 2)
+      if (inside) {
+        entry = crossing
+        highPoint = r
+      } else {
+        blockedRuns.push({ entry, highPoint, exit: crossing })
+      }
+    } else if (inside && r.diff > highPoint.diff) highPoint = r
     previous = r
   }
+  const first = blockedRuns[0]?.entry ?? null
   const samples = Math.max(256, Math.ceil(length / (STEP / 2)))
   const path = Array.from({ length: samples + 1 }, (_, i) => cross(i / samples))
+  for (const { entry, highPoint, exit } of blockedRuns) {
+    for (const point of [entry, highPoint, exit]) {
+      if (point.t !== Math.round(point.t * samples) / samples) path.push(point)
+    }
+  }
+  if (first) path.sort((a, b) => a.t - b.t)
   function read(t) {
     t = clip(t, 0, 1)
     const [x, y] = between(a, b, t),
@@ -164,6 +181,7 @@ export function profile(at, a, b, aboveA = 1.6, aboveB = 1.6) {
     aboveA,
     aboveB,
     first,
+    blockedRuns,
     worst,
     peak,
     lowest,

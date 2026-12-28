@@ -4,6 +4,7 @@ import { canvas, W, H, label, ink, line, traceLine, relief, coral, gold, pin } f
 import { n, formatTime } from './widgets.js'
 import { clamp, field, gridRef } from './engine.js'
 import { reading, sunPrecision } from './criteria.js'
+import { labText } from '../../../text.js'
 const font = 'system-ui, "PingFang HK", sans-serif'
 const left = 86,
   right = W - 54,
@@ -33,7 +34,9 @@ function stamp(g, text, x, y, size, weight = 570, color = ink, align = 'left', w
   g.fillText(text, x, y, width)
 }
 const sign = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1)
-export function sectionReadout(s, k) {
+// Use the same evidence for the diagram and its accessible slider. Pupils
+// compare the numbers first, then reveal the conclusion with the solution.
+export function sectionReadout(s, k, practising = false) {
   const { kind, rows } = s,
     r = rows[k],
     end = rows.at(-1)
@@ -42,11 +45,21 @@ export function sectionReadout(s, k) {
   const out = { point, height, from: 'A', to: 'B', id: gridRef(r.p) }
   if (kind === 'radio') {
     const obstacle = rows[s.target]
+    const name = (s.preview ? '主峰試算' : '塔 ' + (s.source + 1)) + ' → P'
+    if (practising) return {
+      ...out,
+      from: s.preview ? '塔' : String(s.source + 1),
+      to: 'P',
+      name,
+      hint: '距塔 ' + point + '　地面 ' + height,
+      value: '視線 ' + r.line.toFixed(1) + ' m',
+      key: labText('labRayCompare'),
+    }
     return {
       ...out,
       from: s.preview ? '塔' : String(s.source + 1),
       to: 'P',
-      name: (s.preview ? '主峰試算' : '塔 ' + (s.source + 1)) + ' → P　' + (s.clear ? '通視' : '受阻'),
+      name: name + '　' + (s.clear ? '通視' : '受阻'),
       hint: '距塔 ' + point + '　地面 ' + height,
       value:
         '視線 ' +
@@ -79,13 +92,12 @@ export function sectionReadout(s, k) {
         'AB'[s.selected] +
         ' 點　' +
         formatTime(s.t) +
-        '　' +
-        (night ? '夜間' : s.s.visible ? '有陽光' : '山影內'),
+        (practising ? '' : '　' + (night ? '夜間' : s.s.visible ? '有陽光' : '山影內')),
       hint: '方位 ' + n(Math.round(s.s.az) % 360) + '°　距離 ' + point + '　高程 ' + n(r.z) + ' m',
       value:
         '太陽 ' + s.s.alt.toFixed(decimals) + '°　地形最高仰角 ' + s.s.edge.angle.toFixed(decimals) + '°',
-      accent: !night && !s.s.visible,
-      key: night ? '太陽在地平線下' : '虛線指向太陽',
+      accent: !practising && !night && !s.s.visible,
+      key: practising ? labText('labSunCompare') : night ? '太陽在地平線下' : '虛線指向太陽',
     }
   }
   if (kind === 'water')
@@ -156,13 +168,13 @@ function increment(range) {
   const unit = 10 ** Math.floor(Math.log10(range))
   return ([1, 2, 2.5, 5, 10].find((n) => n * unit >= range) || 10) * unit
 }
-export function drawSection(g, a, s, ratio, compact) {
+export function drawSection(g, a, s, ratio, compact, practising = false) {
   const { rows, kind } = s,
     first = rows[0],
     end = rows.at(-1),
     k = explore(s, ratio),
     r = rows[k]
-  const text = sectionReadout(s, k)
+  const text = sectionReadout(s, k, practising)
   const bg = g.createLinearGradient(0, 0, 0, H)
   bg.addColorStop(0, '#f6faf6')
   bg.addColorStop(0.3, '#f6faf6')

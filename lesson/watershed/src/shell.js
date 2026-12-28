@@ -1,9 +1,11 @@
 import { $, esc, svg, brand, button as btn, metricHTML } from './ui.js'
 import { metric, areaText, relation, describe } from './water.js'
-import { cellArea } from './grid.js'
+import { cellArea, east, north } from './grid.js'
 import { credit } from './elevation.js'
 import { drawSlice, drawCourse } from './graphs.js'
-import { questionCode } from './practice.js'
+import { canDraw, reasonLimit } from './practice.js'
+import { gaugeTargets, reasonCount, smallCatchment } from './advice.js'
+import { labText } from '../../text.js'
 
 function tag(k) {
   return `<i class="tag c${k}">${'AB'[k]}</i>`
@@ -11,7 +13,7 @@ function tag(k) {
 export function skeleton() {
   $('#app').innerHTML = `<header class="mast">
    <div class="logo">${brand}</div><div class="brand"><h1>一滴雨<span>流向哪裏？</span></h1><span>DD365 <b> / </b> 香港地理</span></div>
-   <div class="tools">${btn('challenge', '課堂挑戰', 'GraduationCap', 'light teaching') + btn('outputs', '匯出', 'Download', 'primary') + btn('help', '使用方法', 'CircleHelp', 'plain square')}</div>
+   <div class="tools">${btn('challenge', '地圖練習', 'GraduationCap', 'light teaching') + btn('outputs', '匯出', 'Download', 'primary') + btn('help', '使用方法', 'CircleHelp', 'plain square')}</div>
  </header>
  <main id="lab">
   <section class="terrain" aria-label="互動地形圖">
@@ -66,7 +68,8 @@ export function flowPanel(m, s) {
     up = track.axis === 'ns',
     l = up ? '南' : '西',
     r = up ? '北' : '東'
-  const text = step === mid ? '原位' : '向' + (step < mid ? l : r) + ' ' + Math.abs(step - mid) * 15 + ' m'
+  const atNewOrigin = step === mid && track.ids[mid] !== site.b
+  const text = atNewOrigin ? labText('labNewBase') : step === mid ? '原位' : '向' + (step < mid ? l : r) + ' ' + Math.abs(step - mid) * 15 + ' m'
   const preset = p.a === site.a && track.ids[track.zero] === site.b
   let description = preset ? site.question : '沿剖面逐格移動 B，觀察流向在哪裏改變。'
   if (preset && site.key === 'saiwan' && !up) {
@@ -80,6 +83,7 @@ export function flowPanel(m, s) {
       m.z[p.b] +
       ' 米。' +
       (p.meet ? '兩條水路現時經過同一格。' : '兩條水路途中沒有交會。')
+  if (atNewOrigin) description = labText('labNewBaseHint')
   if (track.ids.length < 2) description = '已到達這個方向的邊緣。按方向鍵切換移動軸，或選擇另一個起點。'
   const base = `<div class="headline">
      ${metricBlock('起點相距', metric(p.startGap))}
@@ -108,6 +112,7 @@ export function basinPanel(m, s) {
     i = leg.cells[j],
     t = gauge.tree,
     n = j > 0 ? t.count[t.index(leg.cells[j - 1])] : 0
+  const jump = gaugeTargets(s)
   const change = gauge.size - n
   const share = s.whole ? (100 * s.gauge.size) / s.whole.size : 0
   const fraction = share < 0.05 ? '不足 0.1%' : share.toFixed(1) + '%'
@@ -131,7 +136,7 @@ export function basinPanel(m, s) {
       '，未計人工引水。'
     : '着色範圍內的雨水都會流經 P。細線代表支流。'
   return `<section class="result">
-  <div class="bar">${metricBlock('P 的上游面積', areaText(gauge.area))}${btn('drawTask', '自己圈一次', 'PenLine', 'light small', gauge.size < 8 ? 'disabled title="請先移向下游"' : '')}</div>
+  <div class="bar">${metricBlock('P 的上游面積', areaText(gauge.area))}${btn('drawTask', '自己圈一次', 'PenLine', 'light small', canDraw(gauge) ? '' : 'disabled aria-describedby="catchmentHint" title="' + esc(smallCatchment(s)) + '"')}</div>
   <div class="mini bar"><span>${gauge.size.toLocaleString('en-US')} 格 × 225 m²，包括 P 所在的一格</span>${lens}</div>
   ${pathButtons(m, s)}
   <p class="direct">${svg('Waves', 16)} <span>${esc(remark)}</span></p>
@@ -139,8 +144,8 @@ export function basinPanel(m, s) {
  <section class="experiment course">
   <div class="bar"><b>沿水路移動 P</b><span class="value">${m.z[i]} m 高</span></div>
   <div class="slideChart"><canvas id="curve" aria-hidden="true"></canvas><input type="range" id="probe" min="0" max="${Math.round(leg.len)}" step="1" value="${Math.round(leg.ds[j])}" aria-label="由起點量度 P 沿水路的距離" aria-valuetext="${metric(leg.ds[j])}，高程 ${m.z[i]} 米" ${!leg.len ? 'disabled' : ''}></div>
-  <div class="bar sub"><span>已流經 ${metric(leg.ds[j])}</span>${p.meet ? btn('junction', '前往匯合點', '', 'text tiny') : ''}${btn('end', '到終點', '', 'text tiny')}</div>
-  <p class="prompt">${svg('Droplets', 17)}<span>${gauge.size < 8 ? '集水區少於 8 格。向下游移動 P 即可試畫。' : j > 0 ? '比上一格多 ' + areaText(change * cellArea) + (change > 1 ? '，有支流匯入。' : '。') : 'P 在起點。向下游移動，觀察面積的變化。'}</span></p>
+  <div class="bar sub"><span>已流經 ${metric(leg.ds[j])}</span>${p.meet ? btn('junction', '前往匯合點', '', 'text tiny', jump.junction === null ? 'disabled' : '') : ''}${btn('end', '到終點', '', 'text tiny', jump.end === null ? 'disabled' : '')}</div>
+  <p class="prompt" id="catchmentHint">${svg('Droplets', 17)}<span>${!canDraw(gauge) ? esc(smallCatchment(s)) : j > 0 ? '比上一格多 ' + areaText(change * cellArea) + (change > 1 ? '，有支流匯入。' : '。') : 'P 在起點。向下游移動，觀察面積的變化。'}</span></p>
  </section>`
 }
 export function plot(m, s) {
@@ -153,8 +158,7 @@ const percent = (n) => Math.round(n * 100) + '%'
 export function classroom(m, s) {
   const { task, p, answer, gauge } = s
   const meet = task === 'meet'
-  const code = questionCode(p, meet ? 'M' : 'AB'[s.active], meet ? null : gauge.point)
-  const head = `<div class="taskHead"><div class="eyebrow">${svg('GraduationCap')} 課堂挑戰 · ${code}</div>${btn('back', '返回探索', 'X', 'plain square')}</div>`
+  const head = `<div class="taskHead"><div class="eyebrow">${svg('GraduationCap')} 地圖練習</div>${btn('back', '返回探索', 'X', 'plain square')}</div>`
   let body = ''
   if (meet) {
     const options = [
@@ -164,14 +168,14 @@ export function classroom(m, s) {
     body = `<section><h2>兩滴雨會在陸地上相遇嗎？</h2>
    <p>只要兩條水路經過同一個陸地方格，便算相遇，包括最後一格。試根據山脊和山谷的位置解釋。</p>
    <div class="choices">${options.map(([id, t]) => btn(id, t, '', 'pick', 'aria-pressed="' + (s.guess === id) + '" ' + (answer ? 'disabled' : ''))).join('')}</div>
-   ${answer ? `<div class="feedback"><h3>${answer.right ? '預測正確' : '再看水路'} · ${esc(relation(p))}</h3><p>${esc(describe(p))}</p><p>起點相距 ${metric(p.startGap)}，終點相距 ${metric(p.endGap)}。</p></div>` : `<label class="reason">你發現哪些地形線索？<textarea id="reason" placeholder="可以寫下理由，或先與同學討論。" maxlength="150">${esc(s.reason)}</textarea></label>${btn('grade', '揭開水路', 'Eye', 'primary full', s.guess ? '' : 'disabled')}`}
+   ${answer ? `<div class="feedback"><h3>${answer.right ? '預測正確' : '再看水路'} · ${esc(relation(p))}</h3>${s.reason.trim() ? `<p class="reason">我的理由　${esc(s.reason)}</p>` : ''}<p>${esc(describe(p))}</p><p>起點相距 ${metric(p.startGap)}，終點相距 ${metric(p.endGap)}。</p></div>` : `<div class="reason"><label for="reason">${labText('labReason')}</label><textarea id="reason" placeholder="可以寫下理由，或先與同學討論。" maxlength="${reasonLimit}" aria-describedby="reasonCount workLifetime">${esc(s.reason)}</textarea><small id="reasonCount" role="status" aria-atomic="true">${reasonCount(s.reason)}</small></div>${btn('grade', '揭開水路', 'Eye', 'primary full', s.guess ? '' : 'disabled')}`}
    </section>`
   } else if (!answer) {
     body = `<section><h2>圈出 P 的集水區</h2>
   <p>從 P 附近起筆，沿分隔兩側水流的山脊繞一圈，返回 P。等高線上的數字代表高程，單位為米。</p>
   <div class="choices">${btn('pencil', '畫邊界', 'PenLine', 'pick', 'aria-pressed="' + !s.pan + '"') + btn('pan', '移動地圖', 'Move', 'pick', 'aria-pressed="' + s.pan + '"')}</div>
   <p class="note">按住畫線，或者逐點連線。紫線會自動首尾相連。可以用雙指縮放。</p>
-  <div class="bar inkbar">${btn('undoInk', '撤銷上筆', 'Undo2', 'text') + btn('clearInk', '清除', 'Eraser', 'text')}</div>
+  <div class="bar inkbar">${btn('undoInk', '撤銷上筆', 'Undo2', 'text', s.pens.length ? '' : 'disabled') + btn('clearInk', '清除', 'Eraser', 'text', s.poly.length ? '' : 'disabled')}</div>
   ${btn('grade', '比對集水區', 'Check', 'primary full', s.poly.length >= 3 ? '' : 'disabled')}
   </section>`
   } else {
@@ -188,12 +192,14 @@ export function classroom(m, s) {
      )
      .join('')}
   </div>
-  <p class="note">${answer.extra + answer.missed ? '在有分歧的位置放置雨滴，觀察水路是否經過 P。' : '你圈出的範圍與模型吻合。換一條水路再試。'}</p>
+  ${answer.demo ? `<p class="probeResult" role="status" aria-atomic="true"><b>${labText(answer.which === 'miss' ? 'labMissProbe' : 'labExtraProbe')}</b>　E${east(answer.demo.cells[0])} N${north(answer.demo.cells[0])}</p>` : ''}
+  <p class="note">${answer.extra + answer.missed ? labText('labInkHint') : '你圈出的範圍與模型吻合。換一條水路再試。'}</p>
   <div class="choices">${(answer.missed ? btn('miss', '測試漏圈處', 'Droplet', 'pick', 'aria-pressed="' + (answer.which === 'miss') + '"') : '') + (answer.extra ? btn('extra', '測試多圈處', 'Droplet', 'pick', 'aria-pressed="' + (answer.which === 'extra') + '"') : '')}</div>
   </section>`
   }
   if (answer) {
     body += `<div class="follow"><div>${btn('again', meet ? '再預測一次' : '再圈一次', 'RotateCcw', 'light') + btn('record', '儲存結果', 'Download', 'light')}</div>${btn('back', '返回探索', 'ArrowLeft', 'primary full')}</div>`
   }
+  if (!answer) body += '<p class="note workLifetime" id="workLifetime">' + labText('labTransient') + '</p>'
   return head + body
 }

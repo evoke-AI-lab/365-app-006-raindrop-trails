@@ -161,7 +161,7 @@ export function mapOverlay(
   places,
   pf,
   cursor = null,
-  { small = false, paper = false, quick = false } = {},
+  { small = false, paper = false, quick = false, insetZoom = false } = {},
 ) {
   const k = small ? 1.65 : 1
   const a = project(...pf.a, pf.start - pf.aboveA),
@@ -231,8 +231,9 @@ export function mapOverlay(
   }
   const foot = s.relief ? '立體高度 × ' + s.lift : '等高距 ' + s.contour + ' m'
   const textWidth = 188 * k
-  card(g, W - textWidth - 18 * k, H - 61 * k, textWidth, 43 * k, s.relief ? '#0c3531db' : '#ffffffdf', 9 * k)
-  label(g, foot, W - 18 * k - textWidth / 2, H - 39 * k, s.relief ? '#fff' : ink, 20 * k)
+  const centre = insetZoom && !s.relief ? W / 2 : W - 18 * k - textWidth / 2
+  card(g, centre - textWidth / 2, H - 61 * k, textWidth, 43 * k, s.relief ? '#0c3531db' : '#ffffffdf', 9 * k)
+  label(g, foot, centre, H - 39 * k, s.relief ? '#fff' : ink, 20 * k)
   return { a, b }
 }
 export function graphScale(width, height, pf, data, small = false) {
@@ -340,18 +341,9 @@ export function graph(g, w, h, pf, s, data, cursor = null, { small = false, blan
     line(g, ray, '#163f66', 2, [6, 5])
     if (show && pf.first) {
       // Trace only the stretches where the sightline runs through ground.
-      let entry = null
-      for (let i = 1; i < pf.path.length; i++) {
-        const a = pf.path[i - 1], b = pf.path[i]
-        if ((a.diff > 0) === (b.diff > 0)) continue
-        const t = a.t + (b.t - a.t) * a.diff / (a.diff - b.diff)
-        const at = [x(t), y(pf.start + (pf.end - pf.start) * t)]
-        if (entry) {
-          line(g, [entry, at], orange, 3.5)
-          entry = null
-        } else entry = at
+      for (const { entry, exit } of pf.blockedRuns) {
+        line(g, [[x(entry.t), y(entry.line)], [x(exit.t), y(exit.line)]], orange, 3.5)
       }
-      dot(g, x(pf.first.t), y(pf.first.z), 5, orange, '#fff', 2)
     }
     let last = null
     for (const [i, value] of s.guess.entries()) {
@@ -381,6 +373,14 @@ export function graph(g, w, h, pf, s, data, cursor = null, { small = false, blan
     const cy = top + (bottom - top) * (y((pf.start + pf.end) / 2) > (top + bottom) / 2 ? 0.29 : 0.71)
     label(g, hint, cx, cy, prediction, size + 1, 610, 'center', '#fff')
   }
+  if (!blank && !show && cursor !== null) {
+    const estimate = s.guess[Math.round(cursor * (s.guess.length - 1))]
+    if (estimate != null) dot(g, x(cursor), y(estimate), 5, prediction, '#fff', 2)
+  }
+  // At the visibility threshold an entire blocked run can fit under one pixel.
+  // Keep its first point visible through both the prediction and the probe.
+  const first = show && pf.first
+  let probingFirst = false
   if (show && cursor !== null) {
     const r = pf.read(cursor),
       xx = x(cursor),
@@ -395,12 +395,21 @@ export function graph(g, w, h, pf, s, data, cursor = null, { small = false, blan
       1.7,
       [4, 5],
     )
-    dot(g, xx, yy, 6, '#ffbb32', ink, 2.3)
     const val = Math.round(r.z) + ' m',
-      leftPos = clip(xx - 39, left, right - 78),
       topPos = Math.max(1, yy - 42)
+    let leftPos = clip(xx - 39, left, right - 78)
+    if (first) {
+      const fx = x(first.t), fy = y(first.z)
+      probingFirst = Math.hypot(xx - fx, yy - fy) < 8
+      if (fx > leftPos - 8 && fx < leftPos + 86 && fy > topPos - 8 && fy < topPos + 35) {
+        // Slide the height label to the side with more room, away from the red point.
+        leftPos = clip(fx < (left + right) / 2 ? fx + 10 : fx - 88, 1, w - 79)
+      }
+    }
+    dot(g, xx, yy, probingFirst ? 9 : 6, '#ffbb32', ink, 2.3)
     card(g, leftPos, topPos, 78, 27, ink)
     label(g, val, leftPos + 39, topPos + 14, '#fff', 16, 650)
   }
+  if (first) dot(g, x(first.t), y(first.z), 5, orange, '#fff', 2)
   return from
 }

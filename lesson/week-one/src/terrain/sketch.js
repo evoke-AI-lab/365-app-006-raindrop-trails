@@ -2,6 +2,7 @@
 // Interpolate at sixths of the route, including bends in the student's path.
 import { clamp, between, dist } from './engine.js'
 import { esc, n } from './widgets.js'
+import { labText } from '../../../text.js'
 const X = 38,
   Y = 14,
   width = 300,
@@ -55,7 +56,7 @@ export function sketchResult(model, values, checked) {
         model.points
           .slice(1, 6)
           .map((p) => Math.round(p.z))
-          .join('、')
+          .join('、') + '。' + labText('labProfileRounding')
       : '')
   )
 }
@@ -137,7 +138,7 @@ export function sketchFor(el, lesson, deck, update, scroll) {
       graph.innerHTML = sketchGraph(model, values, active, compare)
       for (const [i, field] of fields.entries()) {
         field.parentElement.classList.toggle('current', i === active)
-        field.setAttribute('aria-invalid', String(!!field.value && values[i] == null))
+        field.setAttribute('aria-invalid', String(!!field.value.trim() && values[i] == null))
       }
       const p = points[active + 1]
       $('.positionReadout').textContent =
@@ -157,7 +158,8 @@ export function sketchFor(el, lesson, deck, update, scroll) {
           ' m。' +
           (checked.gap < 1
             ? '五點都相差不足一米。'
-            : '第 ' + (checked.worst + 1) + ' 點相差最多，約 ' + metre(checked.gap) + '。')
+            : '第 ' + (checked.worst + 1) + ' 點相差最多，約 ' + metre(checked.gap) + '。') +
+          labText('labProfileRounding')
         : message
       feedback.hidden = !feedback.textContent
       feedback.classList.toggle('warning', !checked)
@@ -174,7 +176,7 @@ export function sketchFor(el, lesson, deck, update, scroll) {
       const v = field.value.normalize('NFKC').trim()
       values[i] = /^\d+$/.test(v) && +v >= lo && +v <= hi ? +v : null
       work.compare = false
-      refresh(values[i] == null && v ? '請輸入 ' + lo + ' 至 ' + hi + ' 的整數。' : '')
+      refresh(values[i] == null && v ? labText('labPlotRule', { lo, hi }) : '')
     }
     field.onkeydown = (e) => {
       if (e.isComposing) return
@@ -239,14 +241,16 @@ export function sketchFor(el, lesson, deck, update, scroll) {
       } else if (k === 'inspectplot') {
         if (values.includes(null)) {
           work.active = values.indexOf(null)
+          const omitted = [], outside = []
+          for (const [i, field] of fields.entries()) {
+            if (values[i] != null) continue
+            const points = field.value.trim() ? outside : omitted
+            points.push(i + 1)
+          }
           refresh(
-            '還有 ' +
-              values.filter((v) => v == null).length +
-              ' 點要填寫，範圍是 ' +
-              lo +
-              ' 至 ' +
-              hi +
-              ' 米。',
+            (omitted.length ? labText('labPlotOmitted', { points: omitted.join('、') }) : '') +
+              (outside.length ? labText('labPlotOutside', { points: outside.join('、') }) : '') +
+              labText('labPlotRule', { lo, hi })
           )
           scroll('checked')
           return true

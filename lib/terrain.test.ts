@@ -5,8 +5,7 @@ import product from '../365.json'
 import course from '../lesson/course.json'
 
 const entry = '../lesson/room/model.mjs'
-const { card, readCard } = await import(entry)
-const answers = ['預測', '過程', '證據']
+const model = await import(entry)
 const ridge = { id: '006', view: 'main' }
 const rain = { id: '006', view: 'rain' }
 
@@ -22,36 +21,31 @@ describe('Hong Kong Terrain Lab', () => {
     })
   })
 
-  it('opens prior responses only in the activity they belong to', () => {
-    for (const [id, view, activity] of [
-      ['002', 'main', ridge], ['002', 'rain', rain], ['006', 'main', rain],
-    ] as const) {
-      const old = JSON.stringify({ format: 'DD365-Response', version: 1, id, view, answers })
-      expect(readCard(activity, old)).toEqual(answers)
-      expect(() => readCard(activity === rain ? ridge : rain, old)).toThrow()
-      expect(() => readCard({ id: '003', view: 'main' }, old)).toThrow()
-    }
+  it('opens a tutorial without switching to a teacher plan or accepting a legacy assignment', () => {
+    expect(model.prepTime('?tour=1')).toBe(0)
+    expect(model.prepTime('?ddstep=2&ddlang=en')).toBe(0)
+    expect(model.prepTime('?prepare=20')).toBe(20)
+    expect(model.prepTime('?prepare=5&prepare=10')).toBe(0)
   })
 
-  it('saves distinct new cards without reusing the legacy water tag', () => {
-    for (const activity of [rain, ridge]) {
-      const file = card(activity, answers)
-      expect(JSON.parse(file)).toMatchObject({ id: '006', view: activity === rain ? 'rain' : 'ridge' })
-      expect(readCard(activity, file)).toEqual(answers)
-      expect(() => readCard(activity === rain ? ridge : rain, file)).toThrow()
-    }
+  it('keeps the sightline and water lessons separate on this device', () => {
+    const plan = dd365Lessons.main
+    const water = plan.rain
+    expect(model.lessonAt(plan, 'R02')).toMatchObject({ ...ridge, code: 'R02', start: '#R02' })
+    expect(model.lessonAt(water, 'D019')).toMatchObject({ ...rain, code: 'D019', start: '#D019' })
+    expect(model.lessonAt(plan, 'D019')).toBe(plan)
+    expect(model.lessonAt(water, 'R02')).toBe(water)
+    expect(plan.code).toBe('R01')
+    expect(water.code).toBe('M018')
   })
 
-  it('rejects malformed classroom cards and distinguishes them from saved maps', () => {
-    const sample = JSON.parse(card(ridge, answers))
-    for (const bad of [
-      'not json', '[]', '{}', 'null', JSON.stringify({ app: 'ridge', version: 1, state: {} }),
-      ...[{ view: 'rain' }, { id: '008' }, { version: 2 }, { answers: [] },
-        { answers: [' ', '', ''] }, { answers: ['a', 'b', 2] },
-        { answers: ['a', 'b', 'x'.repeat(241)] }, { extra: 'ignore' }]
-        .map((values) => JSON.stringify({ ...sample, ...values })),
-    ]) expect(() => readCard(ridge, bad)).toThrow()
-    expect(readCard(ridge, JSON.stringify(sample))).toEqual(answers)
+  it('omits response-card import, export and the old toolbar in both terrain modes', () => {
+    for (const key of ['card', 'readCard', 'mergeCards']) expect(model).not.toHaveProperty(key)
+    const frame = readFileSync('lesson/room/frame.mjs', 'utf8')
+    expect(frame).toContain('const nav = native.tabs(cfg)')
+    expect(frame).not.toContain('originalTerrain')
+    const built = readFileSync('public/work/main.js', 'utf8')
+    expect(built).not.toMatch(/DD365-Response|dd365card|data-dd365-original/)
   })
 
   it('provides the eight investigations and seven-stop challenge in the built lesson', () => {

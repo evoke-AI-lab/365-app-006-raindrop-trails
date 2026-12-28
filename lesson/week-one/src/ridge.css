@@ -348,6 +348,17 @@
   padding: 10px 16px;
   border-radius: 14px;
 }
+.rangeExplain .pickLand {
+  flex: none;
+  margin-left: 10px;
+  min-height: 40px;
+  padding: 7px 13px;
+  background: #04665c;
+  color: white;
+  border: none;
+  border-radius: 10px;
+  font-weight: 700;
+}
 .rangeExplain strong {
   font-size: 17px;
   line-height: 1.36;

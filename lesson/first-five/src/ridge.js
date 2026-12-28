@@ -1,3 +1,4 @@
+import { labText } from '../../text.js'
 // icons: Map MapPin MapPinned Milestone Layers3 Waypoints Rotate3D View MountainSnow Mountain ChartSpline ChartNoAxesCombined Ruler Navigation Move3D MapPinPlusInside Route MousePointer2 Move Grid2X2 Earth BookOpenCheck Compass ScanLine FoldVertical Hand EyeOff PanelLeft CloudSun Search Share2 Sheet LocateFixed Crosshair ChevronsUpDown Hand ZoomIn ZoomOut ArrowLeftRight GraduationCap ClipboardCheck Scan
 import {
   $,
@@ -46,7 +47,7 @@ import {
   validStudy,
 } from './elevation.js'
 import { width as W, height as H, terrain, plan, relief } from './relief.js'
-import { mapOverlay, graph } from './cartography.js'
+import { mapOverlay, graph, graphScale } from './cartography.js'
 import {
   lesson,
   locationIndex,
@@ -79,12 +80,12 @@ const help = tips([
   ],
   ['更換剖面線', '按「改 A、B」返回平面圖。拖動 A 或 B，或從空白位置畫出新線。上下左右拖動立體圖可改變視角。'],
   [
-    '用另一區出題',
+    '換一區練習',
     '按「找地點」，輸入中文或英文地名，或在全港地圖選擇位置。可配對兩個地名。地名只代表資料庫的參考點，未必位於山頂或建築物所在的位置。',
   ],
   [
-    '教學及繳交習作',
-    '匯出的練習檔會隱藏地形和剖面答案。學生可另存自己畫的線和判斷，稍後再開啟。也可列印空白工作紙和教師版。',
+    '儲存和列印練習',
+    '練習檔會保留你畫的預測線和判斷，方便稍後繼續。也可列印練習紙和解說。',
   ],
   [
     '讀圖限制',
@@ -112,6 +113,7 @@ let map,
   overlay,
   chart,
   small = false,
+  studyRevision = 0,
   work = [],
   future = [],
   mapDrag = null,
@@ -153,6 +155,7 @@ function buttons() {
 function resetStudy(next, fromFile = false) {
   if (!validStudy(next)) throw Error('練習檔資料有誤')
   s = structuredClone(next)
+  studyRevision++
   cursor = null
   if (!s.reveal) s.relief = false
   if (!fromFile) touch(false)
@@ -189,7 +192,7 @@ function main() {
    <section class="profilePaper panel">
     <div class="spread chartTitle"><h2>地形剖面</h2><div id="chartKey" class="line"></div></div>
     <p id="chartIntro"></p>
-    <canvas id="cross" tabindex="0" aria-describedby="chartIntro chartFoot" aria-label="A 至 B 剖面圖。未揭示時可以拖筆畫線，揭示後可用方向鍵沿線讀高。"></canvas>
+    <canvas id="cross" tabindex="0" aria-describedby="chartIntro chartFoot" aria-label="A 至 B 剖面圖。可拖動畫線或用左右鍵畫線、上下鍵調高低，按住 Shift 微調。核對後可用左右鍵讀高。"></canvas>
     <div id="chartFoot"></div>
    </section>
    <aside class="panel" id="stats"></aside>
@@ -229,7 +232,12 @@ function base(fast = false, angle = s.tilt, bearing = s.bearing) {
   map.getContext('2d').putImageData(data, 0, 0)
 }
 function trace(quick = false) {
-  handles = mapOverlay(overlay.getContext('2d'), s, ground, project, places, pf, cursor, { small, quick })
+  handles = mapOverlay(overlay.getContext('2d'), s, ground, project, places, pf, cursor, {
+    small,
+    quick,
+    // At this breakpoint ridge.css moves #mapZoom to the bottom right.
+    insetZoom: matchMedia('(max-width: 640px)').matches,
+  })
 }
 function chartDraw() {
   if (!chart.clientWidth || !pf) return
@@ -314,7 +322,7 @@ function info() {
   $('[data-do=swap]').hidden = s.relief
   $('#chartIntro').textContent = shown
     ? pf.blocked
-      ? '綠色山形高於視線，紅色實線標出被擋住的部分。'
+      ? '紅點是最先受阻的位置。紅線表示山坡高於視線的路段。'
       : '視線全程沒有穿過地面，所以從 A 能看見 B。'
     : '沿 A、B 連線切開山地，從側面看地面的起伏。'
   $('#chartKey').innerHTML =
@@ -328,7 +336,7 @@ function info() {
   const status = s.prediction
     ? s.prediction === (pf.blocked ? 'blocked' : 'clear')
       ? '判斷與模型一致'
-      : pf.blocked ? '再看看紅線穿過哪一段山坡。' : '再看看視線怎樣越過山坡。'
+      : pf.blocked ? '從紅點開始，看看哪一段山坡高於視線。' : labText('labSeeLine')
     : ''
   const end = (tag, z, h) =>
     `<div class="endZ"><i>${tag}</i><div><small>地面 ${m(z)}</small><b>離地 ${round(h)} m</b></div></div>`
@@ -336,7 +344,7 @@ function info() {
   const header = `<div class="spread"><h2>${shown ? '核對結果' : '你的預測'}</h2><span class="pill">${metres(pf.length)}</span></div>`
   $('#stats').innerHTML = shown
     ? `${header}
-   <div class="reading ${pf.blocked ? 'blocked' : ''}"><div class="line">${ic(pf.blocked ? 'EyeOff' : 'Eye', 23)}<h2>${verdict}</h2></div>
+   <div class="reading ${pf.blocked ? 'blocked' : ''}"><div class="line">${ic(pf.blocked ? 'EyeOff' : 'Eye', 23)}<h2 tabindex="-1">${verdict}</h2></div>
     <p>${pf.blocked ? '由 A 起約 ' + metres(pf.first.dist) + '，地形開始高於視線。' : '按模型推算，兩個觀察點之間沒有地形遮擋。'}</p>
     ${status ? '<b>' + status + '</b>' : ''}</div>
    <div class="measureList">
@@ -360,7 +368,7 @@ function reading() {
   if (!s.reveal) {
     foot.innerHTML = ic('Pencil', 16) + (cursor !== null
       ? '距 A ' + metres(cursor * pf.length) + '　預測高度 ' + s.guess[Math.round(cursor * (s.guess.length - 1))] + ' m'
-      : s.guess.some(z => z !== null) ? '紫線是你的預測。可局部重畫，或核對視線。' : '向右看距離，向上看高度。拖動畫出山形。')
+      : s.guess.some(z => z !== null) ? '紫線是你的預測。可局部重畫，或核對視線。' : '向右看距離，向上看高度。拖動或用方向鍵畫山形。')
     return
   }
   if (cursor === null) {
@@ -463,7 +471,7 @@ function wireMap() {
     if (e.pointerId === mapDrag?.id) cancelMap()
   }
   $('#mapPane').onkeydown = (e) => {
-    if (e.target !== $('#mapPane')) return
+    if (e.target !== $('#mapPane') || e.metaKey || e.ctrlKey || e.altKey) return
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]
     if (!dir) return
     e.preventDefault()
@@ -486,8 +494,21 @@ function wireMap() {
   }
 }
 function wireChart() {
+  // Scrolling to a result can move the chart under a stationary pointer.
+  // Compare viewport coordinates because WebKit can report zero movement
+  // even when the mouse really does move. Touch and pen drags still own the chart.
+  let lastX, lastY, stationary
+  const trackPointer = (e) => {
+    if (!e.isPrimary) return
+    stationary = e.clientX === lastX && e.clientY === lastY
+    lastX = e.clientX
+    lastY = e.clientY
+  }
+  for (const type of ['pointerdown', 'pointermove', 'pointerup'])
+    document.addEventListener(type, trackPointer, { capture: true, passive: true })
   chart.onpointerdown = (e) => {
     if (!e.isPrimary || e.button !== 0 || mapDrag || profileDrag) return
+    $('#chartFoot').removeAttribute('aria-live')
     chart.setPointerCapture(e.pointerId)
     const pos = chartToWorld(e)
     profileDrag = { id: e.pointerId, pos, old: state() }
@@ -498,6 +519,7 @@ function wireChart() {
     const d = profileDrag
     if (d && d.id !== e.pointerId) return
     if (s.reveal && (d || e.pointerType === 'mouse') && !mapDrag) {
+      if (!d && stationary) return
       pointAt(chartToWorld(e)[0])
       return
     }
@@ -527,10 +549,25 @@ function wireChart() {
     reading()
   }
   chart.onkeydown = (e) => {
-    if (s.reveal && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
-      e.preventDefault()
-      pointAt((cursor ?? 0) + (e.key === 'ArrowRight' ? 1 : -1) * Math.max(1 / 150, 15 / pf.length))
+    if (profileDrag || mapDrag || e.altKey || e.ctrlKey || e.metaKey) return
+    const dx = Number(e.key === 'ArrowRight') - Number(e.key === 'ArrowLeft')
+    const dy = Number(e.key === 'ArrowUp') - Number(e.key === 'ArrowDown')
+    if (!dx && (!dy || s.reveal)) return
+    e.preventDefault()
+    $('#chartFoot').setAttribute('aria-live', 'polite')
+    if (s.reveal) {
+      pointAt((cursor ?? 0) + dx * Math.max(1 / 150, 15 / pf.length))
+      return
     }
+    // Draw on the same 145-point grid as the pen, using only the pupil's estimate.
+    const n = s.guess.length - 1
+    const i = Math.round((cursor ?? 0) * n)
+    const j = clip(i + dx * (e.shiftKey ? 1 : 6), 0, n)
+    const z = s.guess[i] ?? Math.round(pf.start - s.eyeA)
+    const { lo, hi } = graphScale(chart.clientWidth, chart.clientHeight, pf, ground, chart.clientWidth < 550)
+    const height = clip((s.guess[j] ?? z) + dy * (e.shiftKey ? 1 : 10), Math.max(-100, lo), Math.min(2100, hi))
+    adjust(() => sketch(s.guess, [i / n, z], [j / n, height]))
+    pointAt(j / n)
   }
 }
 function zoom(factor) {
@@ -879,7 +916,7 @@ function csv() {
   ]
   for (const v of pf.path) {
     const r = pf.read(v.t)
-    content.push([v.dist, r.x, r.y, r.z, r.line, r.diff, r.slope].map((x) => round(x, 2)))
+    content.push([v.dist, r.x, r.y, r.z, r.line, r.diff, r.slope].map((x, i) => round(x, i === 6 ? 2 : 6)))
   }
   download(
     '地形剖面-' + s.title + '.csv',
@@ -887,10 +924,8 @@ function csv() {
     'text/csv;charset=utf-8',
   )
 }
-function portableStudy(blank = false) {
+function portableStudy() {
   const data = Object.fromEntries(Object.keys(lesson(0)).map((key) => [key, s[key]]))
-  if (blank)
-    Object.assign(data, { guess: Array(145).fill(null), prediction: '', reveal: false, relief: false })
   return { ...data, source: credit, limitations: caution }
 }
 function save() {
@@ -899,15 +934,11 @@ function save() {
 function exports() {
   const d = dialog(
     '匯出這條剖面',
-    `<div class="menu-list">${btn('exercise', '出題檔 · 空白剖面', 'FileDown') + btn('myFile', '保留我的預測線和判斷', 'Save') + btn('poster', '目前地圖及剖面 PNG', 'Image') + (s.reveal ? btn('csv', '剖面數據 CSV', 'Sheet') : '') + '<div class="rule"></div>' + btn('print', '列印學生工作紙', 'Printer') + btn('duplex', '列印題目及教師參考', 'BookOpenCheck')}</div><p class="fine">可在另一部裝置使用「${meta.name}」開啟練習檔。學生工作紙不會印出剖面答案。</p>`,
+    `<div class="menu-list">${btn('myFile', '保留我的預測線和判斷', 'Save') + btn('poster', '目前地圖及剖面 PNG', 'Image') + (s.reveal ? btn('csv', '剖面數據 CSV', 'Sheet') : '') + '<div class="rule"></div>' + btn('print', '列印練習紙', 'Printer') + btn('duplex', '列印練習及解說', 'BookOpenCheck')}</div><p class="fine">練習檔可在「檔案」重新開啟。練習紙會隱藏剖面答案。</p>`,
     { cls: 'narrow' },
   )
   onActions(
     {
-      exercise: () => {
-        d.close()
-        saveWork(portableStudy(true), '剖面題目-' + s.title, 'ridge', false)
-      },
       myFile: () => {
         d.close()
         save()
@@ -962,7 +993,10 @@ function wire() {
     flatMap: flat,
     editLine: flat,
     raised: reveal,
-    reveal,
+    reveal: () => {
+      reveal()
+      $('#stats .reading h2').focus({ preventScroll: true })
+    },
     north: () => {
       s.bearing = 0
       s.tilt = 61
@@ -978,6 +1012,7 @@ function wire() {
       update()
     },
     clearSketch: () => {
+      cursor = null
       adjust(() => {
         s.guess.fill(null)
       })
@@ -1020,11 +1055,18 @@ function wire() {
       }
     },
   })
+  // Resizing a canvas inside the grid can change its intrinsic dimensions.
+  // Wait for layout to settle before updating the backing store.
+  let resizeFrame = 0
   new ResizeObserver(() => {
-    if (!ground) return
-    small = map.clientWidth < 610
-    trace()
-    chartDraw()
+    if (resizeFrame || !ground || !chart.isConnected) return
+    resizeFrame = requestAnimationFrame(() => {
+      resizeFrame = 0
+      if (!chart.isConnected) return
+      small = map.clientWidth < 610
+      trace()
+      chartDraw()
+    })
   }).observe($('.geoDesk'))
 }
 export function start(shared) {
@@ -1050,7 +1092,7 @@ if (typeof __TERRAIN_LAB__ === 'undefined' || !__TERRAIN_LAB__) start()
 export function observatory(){
  let beginning
  return {
-   read:()=>({s:state(),pf,at,view,ground,cursor,places}),
+   read:()=>({s:state(),pf,at,view,ground,cursor,places,studyRevision}),
    lesson:(i,shown=false)=>{resetStudy({...lesson(i),reveal:shown,relief:shown})},
    press:pointAt,
    view3d:()=>{if(!s.relief&&s.reveal){s.relief=true;update()}},

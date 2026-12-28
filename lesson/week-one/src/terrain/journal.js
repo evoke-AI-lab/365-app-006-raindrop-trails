@@ -10,7 +10,10 @@ export function observation(root, tool, title, place, index, level, detail = {})
     .filter((el) => !el.closest('.quick'))
     .map((el) => {
       if (el.matches('button')) return read(el)
-      const value = el.matches('select')
+      // Write the date behind the solar calculation, never an editor buffer.
+      const value = el.dataset.i === 'date' && tool.date
+        ? tool.date().date
+        : el.matches('select')
         ? el.selectedOptions[0].textContent
         : el.parentElement.querySelector('output')?.textContent || el.value
       return el.getAttribute('aria-label') + ' ' + value

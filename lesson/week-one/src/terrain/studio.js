@@ -1,7 +1,9 @@
+import { labText } from '../../../text.js'
 // Eight additional field experiments. Sessions live only in this document.
 import { printExercise } from './worksheet.js'
 import { studyDrawing, studyObstacles } from './study-map.js'
 import { curriculum, studyFor } from './learning.js'
+import { hasPractice } from './study-drafts.js'
 import { deckFor, initialView, strip, extras } from './views.js'
 import { icon } from '../dom.js'
 import { sites, dist, clamp } from './engine.js'
@@ -134,17 +136,75 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     sliding = false,
     inspection = null,
     toastID,
+    receiptID,
     hover = null
+  // Append-only notebook. A filtered file (or a cancelled download) is
+  // not a receipt for all entries. Never persist student work in storage.
+  let savedRecords = 0, offeredRecords = 0
+  window.addEventListener('beforeunload', (event) => {
+    if (savedRecords === records.length && ![...sessions.values()].some(session => hasPractice(session, true))) return
+    event.preventDefault()
+    event.returnValue = true
+  })
   const history = []
   const rememberScreen = () => history.push(mode === 'tool' && study?.open ? 'practice' : mode)
-  function message(text) {
+  function message(text, warning = false) {
     clearTimeout(toastID)
-    $('#message').textContent = text
-    toastID = setTimeout(() => ($('#message').textContent = ''), 3000)
+    const alert = $('#message')
+    alert.toggleAttribute('data-warning', warning)
+    alert.textContent = text
+    if (text) toastID = setTimeout(() => message(''), warning ? 4500 : 3000)
   }
   const options = (i) =>
     i === 3 ? model().lakes.map((l) => l.name) : i === 4 ? coastNames : sites.map((s) => s.name)
+  // A nested dialog in a shadow tree can lose focus to the underlying
+  // exercise in Safari, especially with Option-Shift-Tab. Keep its exact
+  // trigger and previous inert states, including the secondary Help link.
+  let manual = null
+  function showManual(trigger) {
+    const sheet = $('.manual')
+    if (!sheet || manual) return
+    const background = [...root.querySelectorAll('.wrap > header, .wrap > footer, #body > :not(.manual)')]
+    const locked = background.filter((node) => !node.inert)
+    const buttons = [...sheet.querySelectorAll('button')]
+    sheet.showModal()
+    for (const node of locked) node.inert = true
+    manual = { trigger, sheet, locked, buttons }
+    sheet.oncancel = (event) => {
+      event.preventDefault()
+      dismissManual()
+    }
+    sheet.onclose = () => {
+      if (!sheet.open && manual?.sheet === sheet) dismissManual()
+    }
+    buttons[0].focus()
+  }
+  function dismissManual(restore = true) {
+    if (!manual) return
+    const { trigger, sheet, locked } = manual
+    manual = null
+    sheet.onclose = sheet.oncancel = null
+    if (sheet.open) sheet.close()
+    for (const node of locked) node.inert = false
+    if (restore && trigger.isConnected) trigger.focus({ preventScroll: true })
+  }
+  dialog.addEventListener('keydown', (event) => {
+    if (!manual || event.isComposing) return
+    if (event.key === 'Escape') {
+      event.preventDefault()
+      event.stopPropagation()
+      if (!event.repeat) dismissManual()
+    } else if (event.key === 'Tab' && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault()
+      event.stopPropagation()
+      const { buttons } = manual
+      const current = buttons.indexOf(root.activeElement)
+      const i = current < 0 ? 0 : (current + (event.shiftKey ? -1 : 1) + buttons.length) % buttons.length
+      buttons[i].focus()
+    }
+  }, true)
   function stop() {
+    dismissManual(false)
     sliding = false
     clearInterval(timer)
     clearTimeout(coverTimer)
@@ -159,7 +219,8 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     cancelAnimationFrame(raf)
     tool?.stop?.()
     hover = null
-    $('#message').textContent = ''
+    clearTimeout(receiptID)
+    message('')
   }
   // A lesson link may open inside a cross-origin classroom frame. Let its
   // host keep keyboard focus until a user activates the embedded document.
@@ -310,8 +371,13 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         : ''
     $('#body').innerHTML = `<section class="journal">
      <div class="pageHead"><div><h1>地形觀察簿</h1>
-     <p>記錄只留在這個分頁。重新載入或離開前，請下載 CSV。</p></div>
-     <button data-a="csv" class="hot" ${!records.length ? 'disabled' : ''}>${icon('Download', 17)}下載 CSV</button></div>
+     <p>${labText('labCsvDescription')}</p></div>
+     <div class="csvActions"><button data-a="csv" class="hot" ${!records.length ? 'disabled' : ''}>${icon('Download', 17)}${labText('labDownloadAll', { count: records.length })}</button>
+     <button data-a="csvFiltered" hidden></button></div></div>
+     <div id="csvReminder" role="status" ${!records.length || offeredRecords !== records.length || savedRecords === records.length ? 'hidden' : ''}>
+       <span>${labText('labCsvReminder', { count: records.length })}</span>
+       <button data-a="csvSaved">${labText('labCsvSaved')}</button>
+     </div>
      ${
        records.length
          ? `<div class="listBar"><b id="total" role="status">共 ${records.length} 項記錄</b>${menu}</div>
@@ -365,8 +431,27 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       frame(
         g,
         tool.a,
-        (ctx) => {
-          if (!view.study || !chart) tool.paint(ctx, sliding, small, view.lens, view.study)
+        (ctx, obstacles) => {
+          if (tool.tagAt) {
+            // Keep the keyboard readout, cursor and edge grid numbers legible
+            // when placing tower labels. All rectangles use display coordinates.
+            const status = $('.cursorValue:not(:empty)')
+            if (status) {
+              const a = map.getBoundingClientRect()
+              const b = status.getBoundingClientRect()
+              if (a.width && a.height) obstacles.push({
+                x: ((b.left - a.left + b.width / 2) * W) / a.width,
+                y: ((b.top - a.top + b.height / 2) * H) / a.height,
+                w: (b.width * W) / a.width,
+                h: (b.height * H) / a.height,
+              })
+            }
+            if (hover) obstacles.push({
+              x: (hover[0] - view.x) * view.zoom, y: (hover[1] - view.y) * view.zoom,
+              w: 36 * view.zoom, h: 36 * view.zoom,
+            })
+          }
+          if (!view.study || !chart) tool.paint(ctx, sliding, small, view.lens, view.study, view, obstacles)
           if (view.study) studyDrawing(ctx, tool, view.study, small, view.lens, view)
           deck.overlay(ctx, small)
           if (inspection) {
@@ -425,8 +510,26 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     for (const slot of root.querySelectorAll('#inputs [data-symbol],#result [data-symbol]'))
       if (!slot.hasChildNodes()) slot.innerHTML = icon(slot.dataset.symbol, Number(slot.dataset.size) || 17)
   }
+  function readDate(field) {
+    return field.validity.valid ? field.value : ''
+  }
+  function editDate(field) {
+    const value = readDate(field)
+    if (value === (tool.date()?.date ?? '')) return
+    tool.act('date', value)
+    // Native date editors can emit several input/change events, one for
+    // each segment. Replacing the date field here loses the editing cursor.
+    const controls = document.createElement('template')
+    controls.innerHTML = tool.controls()
+    $('#inputs .playback').replaceWith(controls.content.querySelector('.playback'))
+    $('#dateError').textContent = controls.content.querySelector('#dateError').textContent
+    report(false)
+  }
   function report(update = true) {
-    const { success, html } = tool.result()
+    const { success, html, warning } = tool.result()
+    // Action errors belong in the live status, outside the notebook and PNG.
+    if (warning) message(warning, true)
+    else if ($('#message').hasAttribute('data-warning')) message('')
     const result = $('#result')
     inspection = null
     const live = sliding || tool.clock?.().playing ? 'off' : 'polite'
@@ -445,8 +548,9 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       })
     result.classList.toggle('won', Boolean(success))
     if (success) progress.add(active)
+    const dateIssue = tool.date && !tool.date()
     const pass = $('#pass'),
-      state = success ? '本次達標' : progress.has(active) ? '曾經達標' : '挑戰中'
+      state = dateIssue ? labText('labDateCheck') : success ? '本次達標' : progress.has(active) ? '曾經達標' : '挑戰中'
     if (pass.textContent !== state) {
       pass.classList.toggle('won', !!success)
       pass.innerHTML = icon(success ? 'CircleCheck' : progress.has(active) ? 'Check' : 'Flag', 14) + state
@@ -455,10 +559,28 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       const input = root.activeElement,
         sel = input?.dataset.a || input?.dataset.i
       $('#inputs').innerHTML = tool.controls()
+      if (active === 0) {
+        const undo = $('#inputs [data-a="undo"]')
+        undo.title = labText('labRouteUndo')
+        undo.setAttribute('aria-label', labText('labUndoMap'))
+        undo.setAttribute('aria-keyshortcuts', 'Control+Z Meta+Z')
+      }
       if (sel)
         $('#inputs [data-a="' + sel + '"]:not(:disabled),#inputs [data-i="' + sel + '"]')?.focus({
           preventScroll: true,
         })
+    }
+    if (tool.date) {
+      const date = $('#inputs [data-i="date"]')
+      date.setAttribute('aria-invalid', String(dateIssue))
+      if (dateIssue) date.setAttribute('aria-describedby', 'dateError')
+      else date.removeAttribute('aria-describedby')
+      $('.dateIssue').hidden = !dateIssue
+      for (const action of ['memo', 'png', 'learn']) $('[data-a="' + action + '"]').disabled = dateIssue
+      for (const el of root.querySelectorAll('.playback button,.playback input')) el.disabled = dateIssue
+      for (const preset of root.querySelectorAll('.dates [data-a^="day-"]')) {
+        preset.setAttribute('aria-pressed', String(Number(preset.dataset.a.slice(4)) === tool.date()?.i))
+      }
     }
     prepareInputs()
     if (tool.coast) deck.sync()
@@ -585,10 +707,13 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       const [x, y] = local(e)
       return [view.x + (tool.coast ? tool.localX(x) : x) / view.zoom, view.y + y / view.zoom]
     }
-    const send = (q, k) => {
+    const dragged = (q, offset) =>
+      offset ? q.map((v, i) => clamp(v + offset[i], 0, i ? H : W)) : q
+    const send = (q, k, release = false) => {
       const p = tool.a.v.at(q[0] / W, q[1] / H)
       if (deck.read(p)) return
-      tool.move(p, k)
+      if (release && tool.endDrag) tool.endDrag(p, k)
+      else tool.move(p, k)
       report()
     }
     node.onpointerdown = (e) => {
@@ -609,7 +734,11 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
           k = i
         }
       }
-      point = { id: e.pointerId, q, k, drag: false, screen: local(e), x: view.x, y: view.y }
+      const screen = local(e)
+      const tag = !view.measure && !view.study && tool.tagAt?.(screen)
+      const anchor = Number.isInteger(tag) && tag >= 0 ? tool.a.pos(tool.handles()[tag]) : null
+      const offset = anchor?.map((n, i) => n - q[i])
+      point = { id: e.pointerId, k: anchor ? tag : k, offset, drag: false, screen, x: view.x, y: view.y }
       hover = null
     }
     node.onpointermove = (e) => {
@@ -625,7 +754,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         if (point.k != null) tool.startDrag?.(point.k)
       }
       if (!point.drag) return
-      if (point.k != null) send(q, point.k)
+      if (point.k != null) send(dragged(q, point.offset), point.k)
       else if (tool.canPan?.()) {
         const v = tool.a.v
         tool.pan(v.at(point.screen[0] / W, point.screen[1] / H), v.at(at[0] / W, at[1] / H))
@@ -645,18 +774,35 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       }
       if (!point || point.id !== e.pointerId) return
       const q = pos(e),
-        { k, drag } = point
+        { k, drag, offset } = point
       point = null
+      if (!drag && offset) {
+        tool.act('post', k)
+        report()
+        return
+      }
       if (drag && k == null && (view.zoom > 1 || tool.canPan?.())) return
       if (!drag || k == null) send(q, null)
-      else send(q, k)
+      else send(dragged(q, offset), k, true)
     }
-    node.onlostpointercapture = node.onpointercancel = () => {
+    node.onlostpointercapture = node.onpointercancel = (e) => {
+      if (point && point.id !== e.pointerId) return
+      if (point && tool.cancelDrag?.()) report()
       point = null
       deck.cancel()
     }
     node.onkeydown = (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return
+      if (tool.previewing) {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          e.stopPropagation()
+          point = null
+          tool.cancelDrag()
+          report()
+        }
+        return
+      }
       if (deck.key(e)) return
       if (!tool.coast && ['+', '=', '-', '0'].includes(e.key)) {
         e.preventDefault()
@@ -666,7 +812,11 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       const moves = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }
       if (!Object.hasOwn(moves, e.key) && !['Enter', ' '].includes(e.key)) return
       e.preventDefault()
-      hover ??= [view.x + W / (2 * view.zoom), view.y + H / (2 * view.zoom)]
+      // The map may still be focused after a mouse or pen reading. Continue
+      // from its full coordinates, before rounding the displayed grid number.
+      hover ??= view.measure && view.p
+        ? tool.a.pos(view.p)
+        : [view.x + W / (2 * view.zoom), view.y + H / (2 * view.zoom)]
       if (e.key in moves) {
         const step = e.shiftKey ? 35 : Math.max(2, (15 * W) / tool.a.v.w)
         hover = hover.map((x, i) => clamp(x + step * moves[e.key][i], 0, i ? H : W))
@@ -691,17 +841,44 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       target = view.study ? $('.reason') : $('#result'),
       board = $('.board')
     const stacked = getComputedStyle(area).overflowY === 'visible'
-    const parent = getComputedStyle($('#body')).overflowY === 'auto' ? $('#body') : dialog
+    const body = $('#body')
+    const parent = getComputedStyle(body).overflowY === 'auto' ? body : dialog
     const scroller = stacked ? parent : area
     const limit = scroller.scrollHeight - scroller.clientHeight
     const y = scroller.scrollTop
     const pinned = $('.shot:not([hidden])') || board
-    const offset = stacked && getComputedStyle(pinned).position === 'sticky' ? pinned.offsetHeight : 0
+    // Keep at least a complete answer field, its two-line warning and focus
+    // ring in view. When space is tighter, scroll the map with the form.
+    const height = stacked ? pinned.offsetHeight : 0
+    const unpin = stacked && scroller === body && scroller.clientHeight - height < 168
+    body.classList.toggle('scrollMap', unpin)
+    const offset = stacked && !unpin && getComputedStyle(pinned).position === 'sticky' ? height : 0
     const anchor = scroller.getBoundingClientRect().top + offset + (stacked ? 12 : 4)
     const top = target.getBoundingClientRect().top - anchor + y
     const bottom = Math.min(top, limit)
-    return { scroller, limit, bottom, y }
+    return { scroller, limit, bottom, y, offset }
   }
+  // Some browsers centre keyboard focus in the entire scrollport, including
+  // the area under the sticky map. Leave room for the field and its counter.
+  function revealControl(field) {
+    if (mode !== 'tool' || !dialog.open || manual || !field || field !== root.activeElement) return
+    if (!field.closest('.inspector') || !field.matches('input:not([type=range]), textarea, :focus-visible')) return
+    const { scroller, offset } = scrollState()
+    const box = scroller.getBoundingClientRect()
+    const top = Math.max(0, box.top) + offset + 10
+    const bottom = Math.min(innerHeight, box.bottom, $('.actions').getBoundingClientRect().top) - 8
+    if (bottom <= top) return
+    const rect = field.getBoundingClientRect()
+    const note = field.nextElementSibling
+    const end = note?.matches('.writingCount') ? note.getBoundingClientRect().bottom : rect.bottom
+    const extent = end - rect.top <= bottom - top ? end : rect.bottom
+    if (rect.top < top) scroller.scrollTop += rect.top - top
+    else if (extent > bottom) scroller.scrollTop += Math.min(rect.top - top, extent - bottom)
+  }
+  root.addEventListener('focusin', (event) => {
+    const field = event.target
+    if (field.closest('.inspector')) requestAnimationFrame(() => revealControl(field))
+  })
   function updateJump() {
     const button = $('[data-a=jump]')
     if (!button || mode !== 'tool' || !dialog.open) return
@@ -761,7 +938,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     address(code(i))
     const [title, symbol, , tag] = catalog[i]
     const names = catalog.map(([name], n) => code(n) + '　' + name)
-    const help = `<dialog class="manual" aria-labelledby="manual-title"><div class="manualBody">
+    const help = `<dialog class="manual" aria-modal="true" aria-labelledby="manual-title"><div class="manualBody">
       <div class="head"><h2 id="manual-title">${icon('BookOpen', 19)}${title}</h2>${chip('dismiss', 'X', '關閉說明')}</div>
       <h3>任務目標</h3><p>${tool.goal}</p>
       <h3>操作方法</h3><p>${tool.help}</p>
@@ -777,6 +954,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       : `<div class="mapTools planTools">
       ${chip('lines', 'Layers3', '等高線', 'layer')}
       ${chip('scale-0', 'Minus', '縮小')}
+      <output class="zoomValue" aria-label="${labText('labZoom')}" hidden></output>
       ${chip('scale-1', 'Plus', '放大')}
       ${chip('fit', 'Maximize', '顯示全圖')}
     </div>`
@@ -795,7 +973,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         <div class="map ${tool.extra ? 'withPhoto' : ''}">
         ${tool.extra ? '<canvas aria-label="目標及模擬山線" width="1260" height="495" class="shot"></canvas>' : ''}
         <div class="region"><canvas tabindex="0" width="1260" height="900" class="scene" aria-label="${title}互動地圖。方向鍵移動游標，Shift 加速，按 Enter 落點。"></canvas>
-        <span class="zoomValue" hidden></span><span class="cursorValue" role="status" aria-atomic="true"></span></div></div>
+        <span class="cursorValue" role="status" aria-atomic="true"></span></div></div>
         <div class="mapbar"><div class="legend">${tool.key}</div>${controls}${extras}</div>
         <div class="guide">${icon('MousePointer2', 16)}<span>${tool.help}</span></div>
       </section>
@@ -874,8 +1052,29 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
   }
   root.addEventListener('click', (e) => {
     const el = e.target.closest('button[data-a]')
-    if (!el || el.disabled) return
+    if (!el || el.disabled || (manual && !manual.sheet.contains(el))) return
     const [k, v] = el.dataset.a.split('-')
+    if (mode === 'tool' && tool.previewing) {
+      message(labText('labDragPreview'), true)
+      return
+    }
+    if (mode === 'tool' && tool.date) {
+      const field = $('#inputs [data-i="date"]')
+      if (k === 'restoreDate') {
+        tool.act(k)
+        report()
+        $('#inputs [data-i="date"]').focus({ preventScroll: true })
+        return
+      }
+      // Validate again at the point of capture. Safari can report a blank
+      // date value without dispatching change for an impossible day.
+      if (['memo', 'png', 'learn', 'printstudy'].includes(k) && readDate(field) !== tool.date()?.date) {
+        editDate(field)
+        if (tool.date()) message(labText('labConfirmDate'))
+        else field.focus()
+        return
+      }
+    }
     if (mode === 'home') {
       scrollHome = dialog.scrollTop
       lastCard = k === 'open' ? +v : null
@@ -886,11 +1085,11 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       return
     }
     if (k === 'help') {
-      $('.manual').showModal()
+      showManual(el)
       return
     }
     if (k === 'dismiss') {
-      $('.manual').close()
+      dismissManual()
       return
     }
     if (k === 'guide') {
@@ -930,7 +1129,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       return
     }
     if (k === 'source') {
-      $('.manual')?.close()
+      dismissManual(false)
       docs()
       return
     }
@@ -946,21 +1145,41 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       notebook()
       return
     }
-    if (k === 'csv') {
+    if (k === 'csvSaved' && offeredRecords === records.length) {
+      savedRecords = records.length
+      $('#csvReminder').hidden = true
+      $('[data-a="csv"]').focus({ preventScroll: true })
+      message(labText('labCsvDone', { count: savedRecords }))
+      return
+    }
+    if (k === 'csv' || k === 'csvFiltered') {
+      const index = k === 'csvFiltered' ? Number($('[data-i="filter"]')?.value) : -1
+      const selected = index === -1 ? records : records.filter((r) => r.index === index)
+      if (!selected.length) return
       const rows = [
         ['任務', '地點', '設定', '觀察'],
-        ...records.map((r) => r.row),
+        ...selected.map((r) => r.row),
         ['來源', copyright, '', '課堂模擬，請勿用於實地決策。'],
       ]
       const csv = rows.map((r) => r.map((v) => '"' + v.replaceAll('"', '""') + '"').join(',')).join('\r\n')
-      download(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }), '香港地形實驗室-觀察簿.csv')
+      download(new Blob(['\ufeff', csv], { type: 'text/csv;charset=utf-8' }), '香港地形實驗室-觀察簿' + (index < 0 ? '' : '-' + code(index)) + '.csv')
+      if (index < 0 && savedRecords < records.length) {
+        offeredRecords = records.length
+        $('#csvReminder').hidden = false
+      }
       return
     }
     if (k === 'jump') {
-      jump(el.dataset.dir === 'down')
+      const explain = el.dataset.dir === 'down'
+      jump(explain)
+      if (study?.open) {
+        const field = explain ? $('.reason textarea') : $('.quiz .reply, .quiz .answers button')
+        field?.focus({ preventScroll: true })
+      }
       return
     }
     if (k === 'reset') {
+      if (hasPractice(activeSession) && !confirm(labText('labDseReset'))) return
       open(active, level, true)
       return
     }
@@ -978,13 +1197,14 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       const current = record()
       current.picture = thumbnail($('.scene'))
       records.push(current)
+      study?.recorded()
       $('.count').textContent = records.length
       $('.bookLink').setAttribute('aria-label', '地形觀察簿，' + records.length + ' 項記錄')
       const button = $('[data-a=memo]')
       button.classList.add('saved')
       button.innerHTML = icon('Check', 16) + '已記錄'
-      clearTimeout(toastID)
-      toastID = setTimeout(() => {
+      clearTimeout(receiptID)
+      receiptID = setTimeout(() => {
         button.classList.remove('saved')
         button.innerHTML = icon('NotebookPen', 17) + '記錄'
       }, 1700)
@@ -1008,6 +1228,15 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
   function input(e) {
     const el = e.target,
       k = el.dataset.i
+    if (mode === 'tool' && tool.previewing && k === 'height') {
+      el.value = tool.previewHeight
+      paintRange(el)
+      return
+    }
+    if (k === 'date' && mode === 'tool' && tool.date) {
+      editDate(el)
+      return
+    }
     if (!k || !el.value) return
     sliding = el.type === 'range' && e.type === 'input'
     if (el.type === 'range' && e.type === 'change') {
@@ -1015,7 +1244,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
       return
     }
     if (el.type !== 'range' && e.type === 'input') return
-    const val = k === 'date' ? el.value : Number(el.value)
+    const val = Number(el.value)
     if (k === 'filter') {
       let count = 0
       root.querySelectorAll('.entry').forEach((card) => {
@@ -1023,6 +1252,9 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
         if (!card.hidden) count++
       })
       $('#total').textContent = '共 ' + count + ' 項記錄'
+      const selection = $('[data-a="csvFiltered"]')
+      selection.hidden = val === -1
+      selection.textContent = val === -1 ? '' : labText('labDownloadRows', { count, task: code(val) })
       return
     }
     if (k === 'task') {
@@ -1041,9 +1273,16 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
     }
     report(el.type !== 'range')
   }
+  root.addEventListener('focusout', (event) => {
+    const field = event.target
+    if (field.dataset.i === 'date' && field.isConnected && mode === 'tool' && tool.date) editDate(field)
+  })
   root.addEventListener('input', input)
   window.addEventListener('resize', () => {
-    if (dialog.open && mode === 'tool') request()
+    if (dialog.open && mode === 'tool') {
+      request()
+      requestAnimationFrame(() => revealControl(root.activeElement))
+    }
   })
   root.addEventListener('change', input)
   // A second consecutive native dialog cancellation can be non-cancelable.
@@ -1051,7 +1290,19 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
   // the innermost help dialog and the top-level menu.
   const canGoBack = () => mode !== 'home' && !$('.manual[open]')
   dialog.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || e.defaultPrevented || e.isComposing || !canGoBack()) return
+    if (e.defaultPrevented || e.isComposing || !canGoBack()) return
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && !e.shiftKey && !e.altKey &&
+      mode === 'tool' && active === 0 && !study?.open &&
+      !e.composedPath()[0].closest?.('input, textarea, select, [contenteditable=true]')) {
+      const undo = $('#inputs [data-a="undo"]:enabled')
+      if (undo) {
+        e.preventDefault()
+        e.stopPropagation()
+        if (!e.repeat) undo.click()
+      }
+      return
+    }
+    if (e.key !== 'Escape') return
     e.preventDefault()
     e.stopPropagation()
     if (e.repeat) return

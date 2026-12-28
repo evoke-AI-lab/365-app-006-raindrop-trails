@@ -1,7 +1,6 @@
 import { esc, $, brand } from './ui.js'
 import { credit, caution } from './elevation.js'
 import { metric, areaText, describe, relation } from './water.js'
-import { questionCode } from './practice.js'
 import { activityName, paperState, renderMap } from './cards.js'
 
 function exercise(n, title, student, teacher, show, rows = 1) {
@@ -108,7 +107,7 @@ function comparison(m, s, teacher) {
     exercise(
       2,
       '比較兩條水路',
-      '輸入題號，記下兩個終點附近的地名和水路長度。比較圖上的直線距離和沿水路量度的距離。',
+      '記下兩個終點附近的地名和水路長度。比較圖上的直線距離和沿水路量度的距離。',
       line,
       teacher,
     ) +
@@ -133,7 +132,7 @@ function drainage(m, s, teacher) {
     exercise(
       2,
       '用模型檢查邊界',
-      '輸入題號開啟練習。比較你畫的邊界和模型，選一個有分歧的位置，解釋該處的雨水會否流經 P。',
+      '比較你畫的邊界和模型，選一個有分歧的位置，解釋該處的雨水會否流經 P。',
       '集水區共 ' +
         gauge.size.toLocaleString('en-US') +
         ' 格，約 ' +
@@ -156,7 +155,6 @@ export function buildPage(m, s, teacher, draw) {
   const paper = document.createElement('article')
   const opts = paperState(s, draw, teacher)
   const { c, interval } = renderMap(m, opts, { plan: true, w: 802, h: 464, scale: 2 })
-  const code = questionCode(s.p, draw ? 'AB'[s.active] : 'M', draw ? s.gauge.point : null)
   const kind = draw ? '圈出集水區' : '追蹤兩滴雨'
   const ref = draw ? '觀察點 P 高程 ' + m.z[s.gauge.point] + ' m' : '起點 A、B 相距約 ' + metric(s.p.startGap)
   const guide = draw
@@ -167,12 +165,12 @@ export function buildPage(m, s, teacher, draw) {
       ? '藍色 A　橙色 B　紫色共用　虛線為平地或填窪推算'
       : '匯合指兩條水路經過同一個陸地方格，包括終點'
   paper.className = 'page ' + (teacher ? 'key' : 'student')
-  paper.innerHTML = `<header><span>${brand} DD365　/　${activityName}</span><b>${teacher ? '教師參考' : '學生工作紙'}　·　題號 ${code}</b></header>
+  paper.innerHTML = `<header><span>${brand} DD365　/　${activityName}</span><b>${teacher ? '解題參考' : '個人練習紙'}</b></header>
   <div class="titleRow"><h1>${esc(s.site.name)}　<span>${kind}</span></h1><p>${teacher ? '香港地理　／　地形讀圖' : '班別 __________　 姓名 _________________'}</p></div>
   <div class="mapBox"></div>
   <div class="caption"><span>等高距 ${interval} m　·　${ref}</span><span>${guide}</span></div>
   <div class="items">${draw ? drainage(m, s, teacher) : comparison(m, s, teacher)}</div>
-  <footer><b>${teacher ? '推算說明　' : '讀圖提示　'}</b>${teacher ? '每格沿最陡下降方向移動，平地及窪地另作處理。水塘、連片零值面或資料邊緣前一格為終點。' : '輸入題號前先自行畫圖。地圖上方為北，數字為高程（米），每個地形格代表 225 平方米。'}<br>${esc(caution)}<br>${esc(credit)}</footer>`
+  <footer><b>${teacher ? '推算說明　' : '讀圖提示　'}</b>${teacher ? '每格沿最陡下降方向移動，平地及窪地另作處理。水塘、連片零值面或資料邊緣前一格為終點。' : '請先自行畫圖。地圖上方為北，數字為高程（米），每個地形格代表 225 平方米。'}<br>${esc(caution)}<br>${esc(credit)}</footer>`
   $('.mapBox', paper).append(c)
   return paper
 }

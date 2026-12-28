@@ -1,5 +1,6 @@
 // icons: PenLine Undo2 Eraser Expand Shrink Minimize PanelRightOpen PanelRightClose MousePointer2 Palette Highlighter
 import { id, $, $$, btn, icon, on, tell } from './dom.js'
+import { labText } from '../../text.js'
 const target = {
   ridge: [
     ['[data-do=reveal]', '揭曉', 'Eye'],
@@ -46,6 +47,7 @@ export function classroom(extra) {
     returnY,
     previous,
     full = false,
+    switchingScreen = false,
     resizeId,
     watch
   const button = (k) => $('[data-w="' + k + '"]', rail)
@@ -157,6 +159,8 @@ export function classroom(extra) {
     const b = button('chalkFull')
     b.hidden = !document.fullscreenEnabled || pen
     const out = !!document.fullscreenElement
+    if (!out) full = false
+    b.disabled = switchingScreen
     b.innerHTML = icon(out ? 'Shrink' : 'Expand')
     b.title = out ? '返回視窗' : '全螢幕'
     b.setAttribute('aria-label', b.title)
@@ -292,15 +296,26 @@ export function classroom(extra) {
       updateColor()
     },
     chalkFull: async () => {
-      if (!active) return
+      if (!active || switchingScreen) return
+      const session = rail
+      switchingScreen = true
+      sizeMode()
       try {
         if (document.fullscreenElement) await document.exitFullscreen()
         else {
           await document.documentElement.requestFullscreen()
-          full = true
+          // Permission can arrive after Escape or after a new demo starts.
+          // Release only the fullscreen request made by the previous demo.
+          if (document.fullscreenElement === document.documentElement) {
+            if (session === rail) full = true
+            else await document.exitFullscreen()
+          }
         }
       } catch {
-        tell('已放大示範。這部裝置未能切換全螢幕。')
+        if (session === rail) tell(labText('labRetryFullscreen'))
+      } finally {
+        switchingScreen = false
+        sizeMode()
       }
     },
   })

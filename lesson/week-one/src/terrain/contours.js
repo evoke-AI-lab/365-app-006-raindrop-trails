@@ -240,6 +240,7 @@ export function gridInk(g, a, view, compact) {
   g.stroke()
   for (const tagArgs of tags) tag(...tagArgs)
   g.restore()
+  return tags.map(([, x, y]) => ({ x, y, w: 2 * size, h: 2 * size }))
 }
 export function cellInk(g, a, view, p) {
   const [x, y] = a.pos([Math.floor(p[0] / 100) * 100, Math.floor(p[1] / 100) * 100 + 100])

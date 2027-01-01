@@ -888,7 +888,7 @@ async function snapshot() {
     g.fillStyle = color
     g.fillText(str, x, y, max)
   }
-  text('DD365　 /　 ' + meta.name, 60, 50, 23, 690, '#007568')
+  text('Open Starling 365　 /　 ' + meta.name, 60, 50, 23, 690, '#007568')
   text(s.title, 60, 112, 47, 720, '#153549', 920)
   text(s.relief ? '立體圖' : '等高線圖', 1150, 104, 30, 680, '#007568')
   g.drawImage(offscreenMap(), 60, 140)
@@ -1087,7 +1087,7 @@ export function start(shared) {
 }
 if (typeof __TERRAIN_LAB__ === 'undefined' || !__TERRAIN_LAB__) start()
 
-// Optional observatory used by the DD365 classroom build. Keep the archive's own file format,
+// Optional observatory used by the Open Starling 365 classroom build. Keep the archive's own file format,
 // interpolation, state history and exports authoritative. The plain build tree-shakes this API.
 export function observatory(){
  let beginning

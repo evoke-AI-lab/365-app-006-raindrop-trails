@@ -165,7 +165,7 @@ export function buildPage(m, s, teacher, draw) {
       ? '藍色 A　橙色 B　紫色共用　虛線為平地或填窪推算'
       : '匯合指兩條水路經過同一個陸地方格，包括終點'
   paper.className = 'page ' + (teacher ? 'key' : 'student')
-  paper.innerHTML = `<header><span>${brand} DD365　/　${activityName}</span><b>${teacher ? '解題參考' : '個人練習紙'}</b></header>
+  paper.innerHTML = `<header><span>${brand} Open Starling 365　/　${activityName}</span><b>${teacher ? '解題參考' : '個人練習紙'}</b></header>
   <div class="titleRow"><h1>${esc(s.site.name)}　<span>${kind}</span></h1><p>${teacher ? '香港地理　／　地形讀圖' : '班別 __________　 姓名 _________________'}</p></div>
   <div class="mapBox"></div>
   <div class="caption"><span>等高距 ${interval} m　·　${ref}</span><span>${guide}</span></div>

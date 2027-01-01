@@ -18,7 +18,7 @@ export function project(m, s, type, begin) {
   const clear = paperState(s, draw, false)
   let ro
   sheet(
-    'DD365　/　' + activityName,
+    'Open Starling 365　/　' + activityName,
     `<div class="boardBody">
        <div class="boardMap">
          <div><div class="boardBrow">${name} <span>／</span> ${draw ? '圈集水區' : '判斷匯流'}</div>

@@ -1,3 +1,4 @@
+import { activityText } from '../../../lib/i18n.ts'
 import { $, $$, on, icon, btn, clamp, reduced, panel, tell, dl } from './dom.js'
 import { mappedCode, mappedFrom } from './preset.js'
 import { territory } from './field.js'
@@ -362,7 +363,7 @@ export function extend(lab) {
           ctx,
           clamp(x[0], 52, w - 52),
           clamp(x[1] - 22, 25, h - 25),
-          '高出 ' + gapMetres(pf.worst.diff),
+          activityText(root.closest('[lang]')?.lang, '高出 ' + gapMetres(pf.worst.diff)),
           '#a3371f',
           w < 550 ? 11 : 14,
         )
@@ -382,7 +383,7 @@ export function extend(lab) {
       drawPin(ctx, p0, w, h, k, col)
     }
     if (s.reveal && pf.first && !cut) drawPin(ctx, spot(pf.first.t, pf.first.z), w, h, '', '#fe5a28', true)
-    const mag = '高度 ×' + s.lift
+    const mag = activityText(root.closest('[lang]')?.lang, '高度 ×' + s.lift)
     pill(ctx, w - 57, h - 21, mag, '#0b3148e6', w < 500 ? 11 : 13)
   }
   function home() {

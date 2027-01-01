@@ -5,12 +5,12 @@
     "en": "Hong Kong Terrain Lab"
   },
   "tagline": {
-    "zh-HK": "同一條山脊怎樣遮擋視線和分隔水流？",
-    "en": "How does a ridge block a view and divide the flow of water?"
+    "zh-HK": "龍脊兩邊只隔 3.07 公里，彼此看得見嗎？畫出山形，把 B 升高 195 米，看看視線還差多少。",
+    "en": "Can two people 3.07 km apart see across Dragon’s Back? Sketch the ridge, raise B by 195 m and see what still blocks the view."
   },
   "description": {
-    "zh-HK": "在香港立體地圖選擇兩點，繪畫剖面、判斷視線，再追蹤雨滴，沿分水嶺圈出集水區。",
-    "en": "Explore Hong Kong in 3D, sketch an elevation profile, test sightlines, trace raindrops and map catchments."
+    "zh-HK": "在石澳的地圖上，A 和 B 只隔 3.07 公里。把兩點連成直線，沿途哪一段會擋住視線？\n\n沿等高線估計山形，畫出剖面，再按「核對視線」。先找視線受阻的第一點，再找地面高出視線最多的位置。兩個位置有甚麼分別？\n\n固定 A，只把 B 升高 195 米。回到原來差距最大的位置，看看視線實際升了多少。還可以換到獅子山看立體地形，或沿山坡追蹤水流。地形採用香港地政總署資料，以 15 米網格抽樣，只供讀圖練習，請勿用作導航。",
+    "en": "A and B are just 3.07 km apart near Shek O. On a map you can draw a straight line between them. Where would the hillside first block their view?\n\nRead the contours, sketch the ridge and choose Check sightline. Find the first obstruction, then the point where the ground is furthest above the line. How far apart are they?\n\nKeep A fixed and raise B by 195 m. Return to the original gap and measure how far the line rose there. Try another ridge at Lion Rock or follow water down a slope. The terrain uses Lands Department, HKSAR Government data sampled on a 15 m grid. For map exercises only. Do not use for navigation."
   },
   "audiences": [
     "teacher",
@@ -27,9 +27,19 @@
   "usesAi": false,
   "licence": "MIT",
   "repoUrl": "https://github.com/evoke-AI-lab/365-app-006-raindrop-trails",
-  "author": "DD365",
+  "author": "Open Starling 365",
   "screenshots": [
-    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/preview.webp"
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/cover.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/map.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/sketch.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/worst.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/raise.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/lion.webp",
+    "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/english.webp"
   ],
-  "icon": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/icon.png"
+  "icon": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/main/catalogue/icon.png",
+  "languages": [
+    "zh",
+    "en"
+  ]
 }

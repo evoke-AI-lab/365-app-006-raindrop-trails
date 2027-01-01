@@ -108,7 +108,7 @@ export function textLayer(pages, height, firstId, lang) {
   put(doc, '/Type /StructElem /S /Document /P ' + ref(root) + ' /K [' + structure.join(' ') + ']')
   put(root, '/Type /StructTreeRoot /K ' + ref(doc) + ' /ParentTree ' + ref(parents) +
     ' /ParentTreeNextKey ' + pages.length)
-  const heading = pages[0]?.find((r) => r.role === 'H1')?.value || 'DD365'
+  const heading = pages[0]?.find((r) => r.role === 'H1')?.value || 'Open Starling 365'
   put(info, '/Title <FEFF' + unicode(heading) + '>')
   return {
     catalog: ' /MarkInfo << /Marked true >> /StructTreeRoot ' + ref(root) +

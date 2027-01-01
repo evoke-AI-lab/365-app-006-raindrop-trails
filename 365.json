@@ -41,5 +41,109 @@
   "languages": [
     "zh",
     "en"
-  ]
+  ],
+  "guide": {
+    "search": {
+      "zh-HK": [
+        "香港地理",
+        "等高線",
+        "地形剖面圖",
+        "地圖閱讀",
+        "通視",
+        "視線受阻",
+        "地勢",
+        "龍脊",
+        "石澳",
+        "山脊",
+        "比例",
+        "相似三角形",
+        "地理探究",
+        "高程",
+        "剖面線"
+      ],
+      "en": [
+        "Hong Kong geography",
+        "contours",
+        "cross section",
+        "landform",
+        "line of sight",
+        "intervisibility",
+        "ridge",
+        "Dragon’s Back",
+        "Shek O",
+        "elevation profile",
+        "map skills",
+        "similar triangles",
+        "proportional reasoning",
+        "gradient",
+        "terrain"
+      ]
+    },
+    "classroom": {
+      "zh-HK": "先把「龍脊・石澳」的等高線圖投影，暫時收起剖面。兩人一組，畫出從 A 到 B 的地形，標出預計最先擋住視線的位置。核對時，請學生分辨最先受阻和高於視線最多的兩處。\n\n地面最高比視線高約 195 米。只把 B 升高 195 米，夠嗎？用直尺一端按住 A，另一端移到新的 B。請學生在距 A 約 1.84 公里處畫出視線升幅，再用剖面讀數解釋。最後問「如果遮擋物更近 A，同樣升高 B 的效果會怎樣？」",
+      "en": "Project the contour map of Dragon’s Back and Shek O. Keep the profile hidden. In pairs, sketch the land between A and B and mark where the view might first be blocked. Check the profile and distinguish the first obstruction from the largest gap above the line.\n\nAt one point the ground is about 195 m above the sightline. Will lifting B by 195 m clear it? Hold a ruler at A and move its other end to the new B. Mark how far the line rises about 1.84 km from A. Use the readings to explain the result. Ask what would change if the obstruction were closer to A."
+    },
+    "faq": [
+      {
+        "question": {
+          "zh-HK": "為甚麼升高 B 約 195 米仍看不到？",
+          "en": "Why is raising B by 195 m still too little?"
+        },
+        "answer": {
+          "zh-HK": "A 保持不動。原來差距最大的位置約在全程六成，該處視線只升了約 116.5 米，仍差約 78 米。",
+          "en": "A stays fixed. At the original largest gap, about three fifths of the way along, the line rises by about 116.5 m. The ground is still about 78 m above it."
+        }
+      },
+      {
+        "question": {
+          "zh-HK": "如何檢查剛好通視的高度？",
+          "en": "How can pupils test the threshold?"
+        },
+        "answer": {
+          "zh-HK": "保持 A 離地 1.6 米。按「試通視臨界值」，把 B 降低 0.1 米，看看哪裏再次被擋。只改一項設定，才容易比較。",
+          "en": "Leave A at 1.6 m above ground. Choose Find threshold, then lower B by 0.1 m. Look for the obstruction that returns. Keep the route and A unchanged."
+        }
+      },
+      {
+        "question": {
+          "zh-HK": "可否用這個結果規劃行山路線？",
+          "en": "Can I use this result to plan a hike?"
+        },
+        "answer": {
+          "zh-HK": "這是課堂用的地形模型，以 15 米網格取樣。實地環境另有樹木、建築物和天氣等因素，請勿用作導航。",
+          "en": "Use it as a classroom model. The terrain is sampled on a 15 m grid. Trees, buildings and weather can affect the actual view. Do not use the model for navigation."
+        }
+      }
+    ],
+    "materials": [
+      {
+        "name": {
+          "zh-HK": "學生工作紙 · 繁中一頁（PDF · 563 KB）",
+          "en": "Student sheet · Traditional Chinese, 1 page (PDF · 563 KB)"
+        },
+        "url": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/d7e41bb8e6e7ddaf749ac9d69f8f5b02afa5f4e5/catalogue/print/004-student-zh-HK.pdf"
+      },
+      {
+        "name": {
+          "zh-HK": "學生工作紙 · 英文一頁（PDF · 244 KB）",
+          "en": "Student sheet · English, 1 page (PDF · 244 KB)"
+        },
+        "url": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/d7e41bb8e6e7ddaf749ac9d69f8f5b02afa5f4e5/catalogue/print/004-student-en.pdf"
+      },
+      {
+        "name": {
+          "zh-HK": "教師參考 · 繁中一頁（PDF · 533 KB）",
+          "en": "Teacher notes · Traditional Chinese, 1 page (PDF · 533 KB)"
+        },
+        "url": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/d7e41bb8e6e7ddaf749ac9d69f8f5b02afa5f4e5/catalogue/print/004-teacher-zh-HK.pdf"
+      },
+      {
+        "name": {
+          "zh-HK": "教師參考 · 英文一頁（PDF · 170 KB）",
+          "en": "Teacher notes · English, 1 page (PDF · 170 KB)"
+        },
+        "url": "https://raw.githubusercontent.com/evoke-AI-lab/365-app-006-raindrop-trails/d7e41bb8e6e7ddaf749ac9d69f8f5b02afa5f4e5/catalogue/print/004-teacher-en.pdf"
+      }
+    ]
+  }
 }

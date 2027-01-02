@@ -12,7 +12,7 @@ function tag(k) {
 }
 export function skeleton() {
   $('#app').innerHTML = `<header class="mast">
-   <div class="logo">${brand}</div><div class="brand"><h1>一滴雨<span>流向哪裏？</span></h1><span>DD365 <b> / </b> 香港地理</span></div>
+   <div class="logo">${brand}</div><div class="brand"><h1>一滴雨<span>流向哪裏？</span></h1><span>Open Starling 365 <b> / </b> 香港地理</span></div>
    <div class="tools">${btn('challenge', '地圖練習', 'GraduationCap', 'light teaching') + btn('outputs', '匯出', 'Download', 'primary') + btn('help', '使用方法', 'CircleHelp', 'plain square')}</div>
  </header>
  <main id="lab">

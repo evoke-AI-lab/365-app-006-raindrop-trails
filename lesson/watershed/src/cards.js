@@ -135,7 +135,7 @@ export function cardHeader(g, s, code, brow, headline) {
   g.fillStyle = cream
   g.fillRect(0, 0, 1080, 1350)
   logo(g, 69, 57, 14)
-  label(g, 'DD365     /     ' + activityName, 109, 58, 27, teal, 442, 730)
+  label(g, 'Open Starling 365     /     ' + activityName, 109, 58, 27, teal, 442, 730)
   label(g, s.site.name + (code ? '    ·    ' + code : ''), 1024, 58, 25, dark, 470, 630, 'right')
   label(g, brow, 52, 126, 31, light, 970, 620)
   label(g, headline, 49, 197, 60, dark, 980, 790)

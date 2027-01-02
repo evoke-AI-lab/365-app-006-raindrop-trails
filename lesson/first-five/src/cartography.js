@@ -1,3 +1,4 @@
+import { activityText } from '../../../lib/i18n.ts'
 import { clip, screen, between, inside } from './elevation.js'
 import { metres } from './lessons.js'
 import { width as W, height as H } from './relief.js'
@@ -18,6 +19,10 @@ function line(g, points, color, width, pattern = []) {
   g.setLineDash([])
 }
 function label(g, value, x, y, color = ink, size = 21, weight = 620, align = 'center', halo = null) {
+  if (typeof value === 'string' && /[\u3400-\u9fff]/u.test(value)) {
+    const locale = g.canvas?.closest?.('[lang]')?.lang || globalThis.document?.documentElement?.lang
+    value = activityText(locale, value)
+  }
   g.save()
   g.fillStyle = color
   g.textAlign = align

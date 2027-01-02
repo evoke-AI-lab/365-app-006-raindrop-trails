@@ -741,3 +741,11 @@
 @media(max-width:412px){
  .w1.ridge .ridgeSide #stats:has(.ballot) button .ic{display:none}
 }
+
+@media (max-width: 680px) {
+  .w1.ridge .sceneTabs .scopeModes:lang(en) [data-v='field']:not([hidden]).wbutton {
+    white-space: normal;
+    line-height: 1.08;
+    padding: 3px;
+  }
+}

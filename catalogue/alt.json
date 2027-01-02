@@ -1,0 +1,30 @@
+{
+  "cover.webp": {
+    "zh-HK": "立體龍脊地形上標出 A、B 和穿過山坡的視線。",
+    "en": "A line between A and B crosses a 3D model of Dragon’s Back."
+  },
+  "map.webp": {
+    "zh-HK": "龍脊・石澳的等高線圖上連起 A 和 B。",
+    "en": "A and B are marked on a contour map at Shek O."
+  },
+  "sketch.webp": {
+    "zh-HK": "在等高線圖下方徒手畫出預測的地形剖面。",
+    "en": "A hand-drawn prediction appears below the contour map."
+  },
+  "worst.webp": {
+    "zh-HK": "側面看山脊，標出地面高於視線最多的位置。",
+    "en": "A cutaway locates the largest gap between the ground and the sightline."
+  },
+  "raise.webp": {
+    "zh-HK": "只把 B 升高 195 米，視線仍穿過山坡。",
+    "en": "Raising only B by 195 m still leaves the sightline inside the hill."
+  },
+  "lion.webp": {
+    "zh-HK": "旋轉獅子山立體地形，從另一方向看山脊。",
+    "en": "A rotated 3D model shows Lion Rock from the side."
+  },
+  "english.webp": {
+    "zh-HK": "英文版顯示 B 離地 327.3 米時模型剛好通視。",
+    "en": "The English cutaway shows a clear line at a model height of 327.3 m for B."
+  }
+}

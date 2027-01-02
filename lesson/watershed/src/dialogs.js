@@ -78,7 +78,7 @@ export function sources() {
  <h3>水路終點</h3><p>遇到 17 個水塘的邊界、與外部相連的零高程面、大範圍的內部零值面或資料邊緣時，模型會在之前的最後一個陸地方格停止。北面的灰色只標示資料邊緣。水塘範圍按格網抽樣，藍色不代表實測海岸線。地名前的「近」字表示該處是 1.5 公里內最近的海灣、海角等參考點。</p>
  <h3>讀圖限制</h3><p>模型未計算滲透、蒸發、雨量、渠道、引水道、地下喉管、工程或蓄水調度。着色範圍代表雨水匯入指定方格的土地，並非法定集水區。水路長度按平面方格中心之間的距離計算。動畫只顯示方向，並不代表時間、流速、流量或水浸風險。切勿用作導航或安全判斷。</p>
  <h3>原始資料及權屬</h3><p>地形取自 2014 及 2015 年航攝，原始 5 米格網每隔三點抽樣，保留 13,607,451 個高程點。使用地政總署 2,706 個地名點及水務署 17 個水塘圖形。各圖層的資料年份不盡相同。${esc(credit)}</p>
- <div class="links">${link('https://www.landsd.gov.hk/tc/spatial-data/open-data/kf_dtm.html', '地政總署高程格網') + link('https://data.gov.hk/en-data/dataset/hk-landsd-openmap-landsd-geographic-name/resource/80fb7aa4-a7b9-4e10-8292-87ca1a224198', '地名資料庫') + link('https://portal.csdi.gov.hk/csdi-webpage/dataset/wsd_rcd_1629267205232_96199', '水務署水塘') + link('https://data.gov.hk/tc/terms-and-conditions', '資料一線通條款')}</div><p class="note">只有按下以上連結才會開啟外部網站。DD365 獨立教學作品，程式採用 MIT 授權。</p></div>`,
+ <div class="links">${link('https://www.landsd.gov.hk/tc/spatial-data/open-data/kf_dtm.html', '地政總署高程格網') + link('https://data.gov.hk/en-data/dataset/hk-landsd-openmap-landsd-geographic-name/resource/80fb7aa4-a7b9-4e10-8292-87ca1a224198', '地名資料庫') + link('https://portal.csdi.gov.hk/csdi-webpage/dataset/wsd_rcd_1629267205232_96199', '水務署水塘') + link('https://data.gov.hk/tc/terms-and-conditions', '資料一線通條款')}</div><p class="note">只有按下以上連結才會開啟外部網站。Open Starling 365 獨立教學作品，程式採用 MIT 授權。</p></div>`,
   )
 }
 const thumbs = new Map()

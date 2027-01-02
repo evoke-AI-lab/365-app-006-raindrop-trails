@@ -249,6 +249,7 @@ function switchTo(mode, linked = false, code = '') {
     else {
       app.append(...item.nodes)
       item.resume()
+      if (mode === 'ridge') ridge.resumeStudy()
       if (mode === 'rain') rain.flightDeck().resume()
     }
     $('.terrainModes').after(quest.host)

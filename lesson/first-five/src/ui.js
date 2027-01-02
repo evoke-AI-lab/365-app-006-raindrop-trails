@@ -1,3 +1,4 @@
+import { isKept, keptChanged } from '../../kept.mjs'
 import { nameOf } from '../../week-one/src/lineup.js'
 import { downloadReceipt } from './download-receipt.js'
 const progressReceipt=downloadReceipt('project')
@@ -145,12 +146,13 @@ export function ensure(v, msg = '檔案內容有誤，請選擇這款應用匯�
 }
 export function touch(v = true) {
   dirty = v
+  if (v) keptChanged()
   progressReceipt.change(dirty)
 }
 export const isDirty = () => dirty
 export const mayLeave = () => !dirty || confirmAction('離開目前工作？', '未儲存的修改將會遺失。', '繼續', true)
 window.addEventListener('beforeunload', (e) => {
-  if (dirty) {
+  if (dirty && !isKept()) {
     e.preventDefault()
     e.returnValue = ''
   }
@@ -212,6 +214,7 @@ export async function openWork(read, { kind = app, max = 40, ask = true } = {}) 
   )
   if (ask && !(await mayLeave())) return
   await read(data.state)
+  keptChanged()
   touch(false)
   say('已開啟工作檔')
 }

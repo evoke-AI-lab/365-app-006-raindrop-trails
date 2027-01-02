@@ -1,3 +1,4 @@
+import { keeps, keptChanged } from '../../kept.mjs'
 import { labText } from '../../text.js'
 // icons: Map MapPin MapPinned Milestone Layers3 Waypoints Rotate3D View MountainSnow Mountain ChartSpline ChartNoAxesCombined Ruler Navigation Move3D MapPinPlusInside Route MousePointer2 Move Grid2X2 Earth BookOpenCheck Compass ScanLine FoldVertical Hand EyeOff PanelLeft CloudSun Search Share2 Sheet LocateFixed Crosshair ChevronsUpDown Hand ZoomIn ZoomOut ArrowLeftRight GraduationCap ClipboardCheck Scan
 import {
@@ -158,7 +159,10 @@ function resetStudy(next, fromFile = false) {
   studyRevision++
   cursor = null
   if (!s.reveal) s.relief = false
-  if (!fromFile) touch(false)
+  if (!fromFile) {
+    touch(false)
+    keptChanged()
+  }
   work = []
   future = []
   update()
@@ -928,6 +932,43 @@ function portableStudy() {
   const data = Object.fromEntries(Object.keys(lesson(0)).map((key) => [key, s[key]]))
   return { ...data, source: credit, limitations: caution }
 }
+// A late account reply may arrive while the map DOM is detached.
+let waitingStudy
+export function resumeStudy() {
+  if (!waitingStudy) return
+  const next = waitingStudy
+  waitingStudy = null
+  resetStudy(next, true)
+  touch()
+}
+function readStudy(v) {
+  ensure(validStudy(v))
+  // The height controls, threshold search and lesson codes all use
+  // tenths of a metre. Finer imported settings could change the
+  // verdict without changing either displayed height.
+  ensure(
+    [v.eyeA, v.eyeB].every((h) => h === round(h)),
+    '練習檔的離地高度只支援 0.1 米的倍數。請檢查 A、B 兩點，原有練習已保留。',
+  )
+  const scope = windowAt(...v.center, v.width)
+  ensure(inside(scope, v.a) && inside(scope, v.b), '剖面兩端必須位於圖內。')
+  return v
+}
+
+function registerStudy() {
+  keeps('profile', {
+    data: () => waitingStudy ?? portableStudy(),
+    read: readStudy,
+    put(value) {
+      if (!document.body.classList.contains('ridge')) {
+        waitingStudy = value
+        return
+      }
+      resetStudy(value, true)
+      touch()
+    },
+  })
+}
 function save() {
   saveWork(portableStudy(), '地形練習-' + s.title)
 }
@@ -969,20 +1010,7 @@ function wire() {
   shortcuts({ save, undo })
   onActions({
     save,
-    read: () =>
-      openWork((v) => {
-        ensure(validStudy(v))
-        // The height controls, threshold search and lesson codes all use
-        // tenths of a metre. Finer imported settings could change the
-        // verdict without changing either displayed height.
-        ensure(
-          [v.eyeA, v.eyeB].every((h) => h === round(h)),
-          '練習檔的離地高度只支援 0.1 米的倍數。請檢查 A、B 兩點，原有練習已保留。',
-        )
-        const scope = windowAt(...v.center, v.width)
-        ensure(inside(scope, v.a) && inside(scope, v.b), '剖面兩端必須位於圖內。')
-        resetStudy(v, true)
-      }),
+    read: () => openWork((value) => resetStudy(readStudy(value), true)),
     undo: () => undo(),
     redo: () => undo(true),
     source: sources,
@@ -1000,6 +1028,7 @@ function wire() {
     north: () => {
       s.bearing = 0
       s.tilt = 61
+      keptChanged()
       update()
     },
     guess: () => {
@@ -1078,6 +1107,7 @@ export function start(shared) {
       main()
       resetStudy(hero())
       wire()
+      registerStudy()
     } catch (e) {
       fault(e)
     }

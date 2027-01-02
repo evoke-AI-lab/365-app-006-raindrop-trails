@@ -87,3 +87,9 @@ Choose Tutorial on the toolbar for a walkthrough of the current activity. Locate
 3. Save the project under Files and find the latest file before leaving. If you cancel the download, save again.
 
 The compact tab icon is `lesson/mark.svg`. The directory crops `catalogue/icon.png`. Check the image URLs in `365.json` after the reviewed branch is merged and public. For existing listings, verify the portal's own image fields too. Edit prompts in `lib/i18n.ts` and subject bindings in `lesson/room/routes.mjs`. The language control applies to the shared tools and supported lesson screens.
+
+## 保留作品 · Keep work
+
+在「檔案」可選擇保留作品，預設關閉。只保留「地形與視線」的剖面練習。雨水實驗及其他活動請另存。裝置副本只適用於同一瀏覽器。若管理員已為本程式開啟 365 帳戶儲存，使用者可另行確認保留帳戶副本，供同一帳戶跨裝置取回。請勿輸入私人資料。在共用電腦只用作品檔，並保留最新的下載檔案作備份。刪除副本後，已開啟的作品仍在本頁。
+
+In Files, keeping work is off by default. Only the sightline profile is kept. Save the rain experiment and other activities separately. A device copy stays in this browser. Where a portal administrator has enabled storage for this app, the user can confirm an account copy for use on another device. Use project files on shared computers. Keep personal details out of the work and download a backup. Removing a copy leaves the current page open.

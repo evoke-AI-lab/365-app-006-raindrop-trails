@@ -12,11 +12,12 @@ type Props = {
   locale: Locale
   css: string
   script: string
+  place: string
 }
 
 // React owns the shell. Each studio owns one DOM island for its canvases, forms and focus.
 // "markup" is authored in lesson/course.json. No request or user data enters it.
-export function Classroom({ lesson, bodyClass, markup, title, locale, css, script }: Props) {
+export function Classroom({ lesson, bodyClass, markup, title, locale, css, script, place }: Props) {
   const root = useRef<HTMLDivElement>(null)
   const retry = useRef<(() => void) | null>(null)
   const pending = useRef<HTMLDivElement>(null)
@@ -86,6 +87,6 @@ export function Classroom({ lesson, bodyClass, markup, title, locale, css, scrip
       <button type="button" onClick={() => retry.current?.()}>{t(locale, 'retry')}</button>
     </div>
     <noscript>{t(locale, 'needsJs')}</noscript>
-    <div ref={root} data-dd365-work="" aria-busy="true" lang="zh-HK" />
+    <div ref={root} data-dd365-work="" data-place={place} aria-busy="true" lang="zh-HK" />
   </>
 }

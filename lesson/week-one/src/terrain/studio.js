@@ -69,7 +69,7 @@ const sources = [
   [
     '地政總署 · 九龍半島歷史地圖',
     gov + 'hk-landsd-openmap-historical-maps',
-    '1892、1947、1963、1970 年圖幅依地理定位參數裁切對齊，與 DD365《這裏曾經是海嗎？》共用。紙圖變形與留白仍會影響判讀。',
+    '1892、1947、1963、1970 年圖幅依地理定位參數裁切對齊，與 Open Starling 365《這裏曾經是海嗎？》共用。紙圖變形與留白仍會影響判讀。',
   ],
   [
     '地政總署 · 建築物',
@@ -352,7 +352,7 @@ export function studio({ css, model, address, back, quests, mapMode, showMap, qu
          <span>${text}</span></div></div>`
         )
         .join('')}</div>
-      <h2>這些數值怎樣解讀？</h2><p>路線、通視、山影、雨水流向、集水區、隧道及山線由本程式計算。寶藏、機位、配水目標和工程條件由 DD365 設計，政府沒有核證推算結果。</p><p>原始資料的知識產權由政府及有關機構保留。<a target="_blank" rel="noreferrer noopener" href="https://data.gov.hk/tc/terms-and-conditions">資料一線通使用條款 ↗</a></p>
+      <h2>這些數值怎樣解讀？</h2><p>路線、通視、山影、雨水流向、集水區、隧道及山線由本程式計算。寶藏、機位、配水目標和工程條件由 Open Starling 365 設計，政府沒有核證推算結果。</p><p>原始資料的知識產權由政府及有關機構保留。<a target="_blank" rel="noreferrer noopener" href="https://data.gov.hk/tc/terms-and-conditions">資料一線通使用條款 ↗</a></p>
        <button data-a="back" class="hot">${icon('ArrowLeft', 16)}返回</button>
       </section>`
     focus()

@@ -144,3 +144,19 @@
     display: none !important;
   }
 }
+
+/* Let English labels wrap rather than losing the first control on a phone. */
+@media (max-width: 680px) {
+  .w1 .terrainModes:lang(en) {
+    flex-wrap: wrap;
+  }
+  .w1 .terrainModes:lang(en) button {
+    flex: 1 1 30%;
+    min-width: 0;
+    white-space: normal;
+    line-height: 1.15;
+  }
+  .w1 .terrainModes:lang(en) button svg {
+    display: none;
+  }
+}

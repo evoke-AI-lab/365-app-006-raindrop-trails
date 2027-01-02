@@ -208,7 +208,7 @@ function leaf(tool, q, title, place, answer) {
       <div class="caption"><span>${desc}</span><span>${section ? '高程以米計' : '<i></i>校準線 20 mm'}</span></div>
       ${q.pair ? printedStorm(tool.evidence(), q) : ''}
       ${body}
-      <div class="footnote"><span>資料 © 香港特別行政區政府地政總署${other}。DD365 自繪教學圖及原創練習。<br>請以 A4 原大 100% 列印。量距前核對校準線。如有縮放，改用圖上比例尺。</span>
+      <div class="footnote"><span>資料 © 香港特別行政區政府地政總署${other}。Open Starling 365 自繪教學圖及原創練習。<br>請以 A4 原大 100% 列印。量距前核對校準線。如有縮放，改用圖上比例尺。</span>
       <b>${answer ? '參考' : '練習'}　${code}</b></div>`
   page.querySelector('.graphic').append(c)
   return page

@@ -180,7 +180,7 @@ export function challenges(launch, quit, css, canEnter = () => true) {
         <span class="stop"><small>${t.site}</small>${t.title}</span><span class="code">${t.code}</span>${icon('ChevronRight', 16)}</button>`,
           )
           .join('') +
-        '<p class="small">換站會重開地圖，請先另存繪圖。過關紀錄只留在本頁，重新載入即清除。</p><button class="link" data-go="reset">重開目前地圖</button><details><summary>資料與限制</summary>地圖和水路來自 DD365《香港地形實驗室》。地政總署地形及地名、水務署水塘界線。每格 15 米，模型未涵蓋建築物、人工引水及實際供水系統。供課堂探索，不能作導航或實地決策。第七站的雨量、收集率、庫容和需求均為假設。</details>',
+        '<p class="small">換站會重開地圖，請先另存繪圖。過關紀錄只留在本頁，重新載入即清除。</p><button class="link" data-go="reset">重開目前地圖</button><details><summary>資料與限制</summary>地圖和水路來自 Open Starling 365《香港地形實驗室》。地政總署地形及地名、水務署水塘界線。每格 15 米，模型未涵蓋建築物、人工引水及實際供水系統。供課堂探索，不能作導航或實地決策。第七站的雨量、收集率、庫容和需求均為假設。</details>',
       '已完成 ' + completed.size + ' / 7 站',
     )
   }
